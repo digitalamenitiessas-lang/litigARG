@@ -1,0 +1,390 @@
+@import "tailwindcss";
+
+/*
+  LitigARG — sistema visual "expediente claro"
+
+  La pantalla es papel de expediente frío, con tinta azul noche. Lo que se mueve
+  durante la audiencia (la teoría del caso) se lee por color y por trazo:
+  - Azul: vos, tus proposiciones acreditadas y todo lo que podés tocar.
+  - Ámbar: lo frágil, lo que hay que asegurar. También la experiencia.
+  - Rojo: la contraparte, las objeciones y lo que se cayó.
+  - Violeta: el tribunal.
+  - Ocre: el testigo y los documentos.
+  - Trazo punteado: lo que todavía no tiene prueba.
+  Carátulas por fuero: laboral (verde), civil (amarilla), penal (rosada).
+
+  Los nombres de los colores vienen del diseño anterior (oscuro): "tinta" es el fondo,
+  "papel" el texto y "-claro" la variante de mayor contraste para texto sobre tintes.
+  "Oro" es el acento de marca (solo decoración, nunca texto). Las ediciones institucionales
+  reemplazan estos valores más abajo, con [data-institucion].
+*/
+@theme {
+  --color-tinta: #eef1f4;
+  --color-tinta-hondo: #f7f8fa;
+  --color-pizarra: #ffffff;
+  --color-pizarra-claro: #e6eaf0;
+  --color-linea: #c9d0da;
+  --color-celeste: #1f5fbf;
+  --color-celeste-claro: #14407f;
+  --color-celeste-tenue: #dce8fb;
+  --color-violeta: #6b4fc9;
+  --color-violeta-claro: #4b3399;
+  --color-manila: #8a6418;
+  --color-manila-oscuro: #6e4f12;
+  --color-manila-papel: #ead7a9;
+  --color-carbon: #2a2418;
+  --color-sello: #c2362b;
+  --color-sello-claro: #962a21;
+  --color-sol: #9a5b00;
+  --color-ruda: #1e7a52;
+  /* Texto sobre su propio tinte (chips, insignias): el tono base no llega a 4.5:1 sobre un fondo teñido. */
+  --color-sol-tinta: #7a4700;
+  --color-ruda-tinta: #155c3d;
+  --color-papel: #14213d;
+  --color-niebla: #4a5466;
+  --color-noche: #14213d;
+  --color-oro: #f2b53f;
+
+  /* Estados de una proposición fáctica. */
+  --color-fragil: #d98a00;
+  --color-fragil-tenue: #fff4e0;
+  --color-fragil-borde: #e8c88f;
+  --color-fragil-texto: #5c3a00;
+  --color-pendiente: #8893a3;
+
+  --color-laboral: #3f8f5e;
+  --color-civil: #b8923a;
+  --color-penal: #c0605a;
+
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --font-maquina: var(--font-courier), "Courier New", monospace;
+  --font-titulo: var(--font-archivo), system-ui, sans-serif;
+
+  --animate-latido: latido 1.6s ease-in-out infinite;
+}
+
+/*
+  Edición UEES (Universidad Evangélica de El Salvador). Colores del sitio institucional y del escudo:
+  azul #074E8C, azul noche #0D2A4E, amarillo del sol #FFDC00; títulos en Montserrat, como en uees.edu.sv.
+  El azul institucional ocupa el lugar del "vos" y de los controles; los demás estados no cambian.
+  Fuera de las capas de Tailwind para imponerse a los valores de @theme.
+*/
+[data-institucion="uees"] {
+  --color-tinta: #eef1f7;
+  --color-tinta-hondo: #f7f9fc;
+  --color-pizarra-claro: #e3e9f2;
+  --color-linea: #c8d2e0;
+  --color-celeste: #074e8c;
+  --color-celeste-claro: #053c6d;
+  --color-celeste-tenue: #dbe8f5;
+  --color-papel: #0d2a4e;
+  --color-noche: #0d2a4e;
+  --color-niebla: #4a5b70;
+  --color-oro: #ffdc00;
+  --font-titulo: var(--font-montserrat), var(--font-archivo), system-ui, sans-serif;
+}
+/* La raya amarilla bajo los títulos de página, como en el sitio de la universidad. */
+[data-institucion="uees"] h1.titular::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 5px;
+  margin-top: 14px;
+  border-radius: 3px;
+  background: var(--color-oro);
+}
+
+@keyframes latido {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+html {
+  color-scheme: light;
+  /* iOS no agranda la letra al girar el teléfono; el toque se marca con un celeste tenue. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: color-mix(in oklab, var(--color-celeste) 12%, transparent);
+}
+
+/* Sin espera de doble toque en los controles. */
+a,
+button,
+[role="button"],
+[role="switch"],
+[role="tab"],
+input,
+textarea,
+select,
+label {
+  touch-action: manipulation;
+}
+
+body {
+  background: var(--color-tinta);
+  color: var(--color-papel);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Títulos: Archivo expandido (Omnibus-Type, Buenos Aires), como la rotulación de una carátula. */
+.ancho {
+  font-family: var(--font-titulo);
+  font-stretch: 122%;
+  letter-spacing: -0.015em;
+}
+.titular {
+  font-family: var(--font-titulo);
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.02;
+}
+/* Cifras de instrumento: angostas y tabulares. */
+.cifra {
+  font-stretch: 72%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.angosto {
+  font-stretch: 85%;
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-celeste);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-celeste) 22%, transparent);
+}
+
+/* ---------------- Papel de expediente ---------------- */
+
+.papel {
+  --papel-fondo: var(--color-manila-papel);
+  --papel-caratula: var(--color-manila-oscuro);
+  background-color: var(--papel-fondo);
+  background-image:
+    radial-gradient(130% 90% at 0% 0%, rgb(255 255 255 / 0.32), transparent 55%),
+    repeating-linear-gradient(0deg, rgb(42 36 24 / 0.03) 0 1px, transparent 1px 26px);
+  color: var(--color-carbon);
+}
+.papel[data-fuero="laboral"] {
+  --papel-fondo: #dfe8d4;
+  --papel-caratula: #5f9b76;
+}
+.papel[data-fuero="civil"] {
+  --papel-fondo: #eedcae;
+  --papel-caratula: #b8923a;
+}
+.papel[data-fuero="penal"] {
+  --papel-fondo: #efd9d0;
+  --papel-caratula: #b8615c;
+}
+.papel-blanco {
+  background-color: #f3efe6;
+  background-image: radial-gradient(130% 90% at 0% 0%, rgb(255 255 255 / 0.5), transparent 55%);
+  color: var(--color-carbon);
+}
+
+/* Costura del expediente: el hilo que atraviesa el margen izquierdo. */
+.cosido {
+  position: relative;
+}
+.cosido::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 18px;
+  background: linear-gradient(90deg, rgb(42 36 24 / 0.1), transparent);
+  pointer-events: none;
+}
+.cosido::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 8px;
+  width: 2px;
+  background: repeating-linear-gradient(180deg, rgb(42 36 24 / 0.55) 0 9px, transparent 9px 18px);
+  pointer-events: none;
+}
+
+/* Expedientes apilados: las hojas de abajo asoman. */
+.pila {
+  position: relative;
+  isolation: isolate;
+}
+.pila::before,
+.pila::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  z-index: -1;
+  background: #cdbb8d;
+  box-shadow: 0 10px 30px -14px rgb(20 33 61 / 0.3);
+}
+.pila::before {
+  transform: translate(10px, 8px) rotate(1.6deg);
+  opacity: 0.5;
+}
+.pila::after {
+  transform: translate(5px, 4px) rotate(0.7deg);
+  opacity: 0.78;
+}
+
+/* Sello del juzgado: tinta con textura de goma. */
+.sello-tinta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  border: 3px double currentColor;
+  border-radius: 6px;
+  padding: 0.2em 0.7em;
+  font-stretch: 125%;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  white-space: nowrap;
+  -webkit-mask-image: repeating-linear-gradient(115deg, #000 0 3px, rgb(0 0 0 / 0.78) 3px 4px);
+  mask-image: repeating-linear-gradient(115deg, #000 0 3px, rgb(0 0 0 / 0.78) 3px 4px);
+}
+
+/* Solapa de fuero: el color de la carátula. */
+.solapa {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.barra-fina {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-linea) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Atajos de teclado: no se muestran en pantallas táctiles. */
+@media (pointer: coarse) {
+  .solo-teclado {
+    display: none !important;
+  }
+}
+
+/* iOS agranda la página al enfocar un campo con letra menor a 16 px: en celulares y tablets, 16 px como mínimo.
+   Va fuera de las capas de Tailwind para imponerse a las clases de tamaño. */
+@media (pointer: coarse), (max-width: 1023px) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* Fila que se desliza de costado sin mostrar la barra. */
+.sin-barra {
+  scrollbar-width: none;
+}
+.sin-barra::-webkit-scrollbar {
+  display: none;
+}
+
+/* Área táctil ampliada (unos 44 px) sin cambiar el dibujo del control.
+   En la capa de componentes para que una clase de posición (absolute, fixed) la pueda reemplazar. */
+@layer components {
+  .tactil {
+    position: relative;
+  }
+  .tactil::after {
+    content: "";
+    position: absolute;
+    inset: -10px -6px;
+  }
+}
+
+/* Foco del tutorial: anillo que late alrededor del elemento a mirar. */
+@keyframes foco {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px var(--color-sol), 0 0 0 6px color-mix(in oklab, var(--color-sol) 25%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 2px var(--color-sol), 0 0 0 12px color-mix(in oklab, var(--color-sol) 0%, transparent);
+  }
+}
+.foco-tutorial {
+  animation: foco 1.6s ease-in-out infinite;
+  border-radius: 14px;
+  position: relative;
+  z-index: 5;
+}
+
+/* Glosario: término subrayado con definición flotante (se monta sobre toda la página). */
+.termino {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in oklab, currentColor 55%, transparent);
+  cursor: help;
+}
+.definicion-flotante {
+  position: fixed;
+  z-index: 60;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--color-linea);
+  background: var(--color-tinta-hondo);
+  color: var(--color-papel);
+  font-size: 12.5px;
+  line-height: 1.45;
+  font-weight: 400;
+  box-shadow: 0 12px 30px -10px rgb(20 33 61 / 0.25);
+  pointer-events: none;
+}
+
+/* Impresión (informe en papel o PDF): fondo blanco, colores tal cual y nada de la navegación. */
+@media print {
+  @page {
+    margin: 14mm 12mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .papel,
+  li {
+    break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}

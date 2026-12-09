@@ -1,0 +1,31 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "litigarg",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3210"
+      ],
+      "port": 3210
+    },
+    {
+      "name": "litigarg-sv",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "/Users/marcorossi/Proyectos/LitigARG-SV",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3211"
+      ],
+      "port": 3211
+    }
+  ]
+}
