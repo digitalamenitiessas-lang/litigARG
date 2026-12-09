@@ -1,4 +1,5 @@
 import { CASOS } from "./casos";
+import { V, segun } from "./edicion";
 import { DIMENSIONES_LISTA, PATRONES, hoy } from "./gamificacion";
 import { RIVALES, type Rival } from "./npcs";
 import type { Caso, Dimension, EstadisticasSesion, Fuero, PatronId, ResumenSesion } from "./types";
@@ -98,8 +99,8 @@ export function casoRecomendado(
     return { caso, motivo: "Para tu primera audiencia: hechos concretos, testigos claros y una discusión acotada. Después de litigarla, las recomendaciones se ajustan a tu desempeño." };
   const motivos: Record<Dimension, string> = {
     teoria: "Tu teoría del caso es tu punto más flojo; este caso exige sostener una historia coherente.",
-    directo: "Tu examen directo necesita trabajo; acá vas a tener un testigo propio clave.",
-    contra: "Tu contraexamen es tu punto más débil; este caso tiene un testigo con contradicciones para explotar.",
+    directo: `Tu ${V.examenDirecto} necesita trabajo; acá vas a tener un testigo propio clave.`,
+    contra: `Tu ${V.contraexamen} es tu punto más débil; este caso tiene un testigo con contradicciones para explotar.`,
     objeciones: "Tus objeciones están flojas; el rival de este caso suele cometer errores que podés objetar.",
     fundamentacion: "Necesitás afinar la fundamentación; este caso gira sobre normas concretas.",
     persuasion: "Tus alegatos pueden ser más persuasivos; este caso se define en el cierre.",
@@ -141,9 +142,9 @@ export function generarMisiones(h: Habilidades, historial: ResumenSesion[], fuer
     fecha: hoy(),
     items: [
       primera,
-      { id: "m2", texto: `Completá una audiencia del fuero ${nombresFuero[fueroMenos]}`, tipo: "audiencia_fuero", param: fueroMenos, meta: 1, progreso: 0, xp: 60, completada: false },
+      { id: "m2", texto: `Completá una audiencia ${segun("del fuero", "en materia")} ${nombresFuero[fueroMenos]}`, tipo: "audiencia_fuero", param: fueroMenos, meta: 1, progreso: 0, xp: 60, completada: false },
       historial.length < 2
-        ? { id: "m3", texto: "Hacé un examen directo sin preguntas sugestivas", tipo: "directo_limpio", meta: 1, progreso: 0, xp: 50, completada: false }
+        ? { id: "m3", texto: `Hacé un ${V.examenDirecto} sin preguntas sugestivas`, tipo: "directo_limpio", meta: 1, progreso: 0, xp: 50, completada: false }
         : { id: "m3", texto: "Ganá una audiencia", tipo: "victoria", meta: 1, progreso: 0, xp: 70, completada: false },
     ],
   };

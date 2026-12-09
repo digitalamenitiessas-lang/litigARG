@@ -7,13 +7,14 @@ import { Caratula } from "@/components/caratula";
 import { Boton, BotonLink, Cargando, DIFICULTAD, Encabezado, cx } from "@/components/ui";
 import { FUEROS } from "@/lib/casos";
 import { useCatalogo, useCatedra } from "@/lib/catedra";
+import { V, mayuscula, segun } from "@/lib/edicion";
 import { useStore } from "@/lib/store";
 import type { Caso, Fuero } from "@/lib/types";
 import { ruta } from "@/lib/ruta";
 
 const EJEMPLOS: Record<Fuero, string> = {
   laboral: "Una empleada de comercio despedida días después de comunicar su embarazo.",
-  civil: "Un ciclista atropellado por un colectivo en una bicisenda mal señalizada.",
+  civil: segun("Un ciclista atropellado por un colectivo en una bicisenda mal señalizada.", "Un ciclista atropellado por un bus en una ciclovía mal señalizada."),
   penal: "Un hurto en un supermercado donde la cámara no muestra con claridad al autor.",
 };
 
@@ -84,7 +85,7 @@ export default function NuevoCaso() {
 
       <section className="flex flex-col gap-6">
         <div>
-          <p className="mb-2 text-sm font-semibold">Fuero</p>
+          <p className="mb-2 text-sm font-semibold">{mayuscula(V.fuero)}</p>
           <div className="flex flex-wrap gap-2">
             {(Object.keys(FUEROS) as Fuero[]).map((f) => (
               <button

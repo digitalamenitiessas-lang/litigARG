@@ -2,6 +2,7 @@
 
 import { ChevronDown, Scale } from "lucide-react";
 import { useCatalogo } from "@/lib/catedra";
+import { ES_SV } from "@/lib/edicion";
 import { citaCorta, fundamentoObjecion } from "@/lib/fundamentos";
 import { etiquetaNorma } from "@/lib/normas";
 import type { Fuero, MotivoObjecion } from "@/lib/types";
@@ -27,9 +28,11 @@ export function FundamentoObjecion({ fuero, motivo, className }: { fuero: Fuero;
         ))}
         {f.nota && <p className="text-niebla">{f.nota}</p>}
         <p className="text-[11px] text-niebla">
-          {fuero === "penal"
-            ? "Síntesis pedagógica del Código Procesal Penal de Tucumán (Ley 8.933): el texto está en el sitio del Poder Judicial de Tucumán."
-            : "Síntesis pedagógica: el texto oficial está en InfoLEG o SAIJ."}
+          {ES_SV
+            ? "Síntesis pedagógica: el texto oficial es el publicado por la Asamblea Legislativa."
+            : fuero === "penal"
+              ? "Síntesis pedagógica del Código Procesal Penal de Tucumán (Ley 8.933): el texto está en el sitio del Poder Judicial de Tucumán."
+              : "Síntesis pedagógica: el texto oficial está en InfoLEG o SAIJ."}
         </p>
       </div>
     </details>

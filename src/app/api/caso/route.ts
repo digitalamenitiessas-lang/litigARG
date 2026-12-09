@@ -1,3 +1,4 @@
+import { segun } from "@/lib/edicion";
 import { ErrorIA, generar, iaDisponible } from "@/lib/ia/cliente";
 import { CasoGeneradoSchema, GenerarCasoRequestSchema } from "@/lib/ia/esquemas";
 import { sistemaGenerador } from "@/lib/ia/prompts";
@@ -6,11 +7,18 @@ import type { Caso, CuerpoNormativo, Fuero } from "@/lib/types";
 
 export const maxDuration = 180;
 
-const CUERPOS_POR_FUERO: Record<Fuero, CuerpoNormativo[]> = {
-  laboral: ["LCT", "CPCCN"],
-  civil: ["CCyCN", "LT", "LDC", "CN", "CPCCN"],
-  penal: ["CP", "CN", "CADH", "CPPN"],
-};
+const CUERPOS_POR_FUERO = segun<Record<Fuero, CuerpoNormativo[]>>(
+  {
+    laboral: ["LCT", "CPCCN"],
+    civil: ["CCyCN", "LT", "LDC", "CN", "CPCCN"],
+    penal: ["CP", "CN", "CADH", "CPPN"],
+  },
+  {
+    laboral: ["CT", "CN", "CPCM"],
+    civil: ["CC", "CPCM", "LPC", "LTTTSV", "LPEAT", "LRDM", "CN"],
+    penal: ["CP", "CPP", "CN", "CADH"],
+  },
+);
 
 export async function POST(request: Request) {
   let cuerpo: unknown;
@@ -40,7 +48,7 @@ export async function POST(request: Request) {
       schema: CasoGeneradoSchema,
       sistema: sistemaGenerador(fuero, permitidas, normasCatedra, indicaciones),
       contexto: `Dificultad pedida: ${dificultad} de 3 (1 = hechos simples y testigos claros; 3 = prueba ambigua y testigos con varias contradicciones).`,
-      instruccion: `Diseñá un caso nuevo. ${tema ? `Tema propuesto por la persona docente o estudiante: <tema>${tema}</tema>` : "Elegí vos un conflicto frecuente en la práctica argentina."}`,
+      instruccion: `Diseñá un caso nuevo. ${tema ? `Tema propuesto por la persona docente o estudiante: <tema>${tema}</tema>` : `Elegí vos un conflicto frecuente en la práctica ${segun("argentina", "salvadoreña")}.`}`,
       esfuerzo: "medium",
       maxTokens: 16000,
     });

@@ -4,6 +4,7 @@ import { BadgeCheck, ExternalLink, Pencil, Plus, Trash2, X } from "lucide-react"
 import { useState } from "react";
 import { FUEROS } from "@/lib/casos";
 import { useCatalogo, useCatedra } from "@/lib/catedra";
+import { V, mayuscula, segun } from "@/lib/edicion";
 import { FALLOS, fechaFallo, type Fallo } from "@/lib/jurisprudencia";
 import { etiquetaNorma } from "@/lib/normas";
 import type { Fuero } from "@/lib/types";
@@ -184,17 +185,29 @@ function FormFallo({ inicial, onGuardar, onCancelar }: { inicial?: Fallo; onGuar
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
         <label className="flex flex-col gap-1 text-[12.5px] text-niebla">
           Nombre con que se cita
-          <input value={nombreCorto} onChange={(e) => setNombreCorto(e.target.value)} placeholder="Vizzoti" maxLength={80} className={CAMPO} />
+          <input value={nombreCorto} onChange={(e) => setNombreCorto(e.target.value)} placeholder={segun("Vizzoti", "135-CAL-2021")} maxLength={80} className={CAMPO} />
         </label>
         <label className="flex flex-col gap-1 text-[12.5px] text-niebla">
           Autos
-          <input value={autos} onChange={(e) => setAutos(e.target.value)} placeholder="Apellido, Nombre c/ Demandada s/ objeto" maxLength={300} className={CAMPO} />
+          <input
+            value={autos}
+            onChange={(e) => setAutos(e.target.value)}
+            placeholder={segun("Apellido, Nombre c/ Demandada s/ objeto", "Apellido contra demandada, por objeto")}
+            maxLength={300}
+            className={CAMPO}
+          />
         </label>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[minmax(0,1fr)_11rem]">
         <label className="flex flex-col gap-1 text-[12.5px] text-niebla">
           Tribunal
-          <input value={tribunal} onChange={(e) => setTribunal(e.target.value)} placeholder="Corte Suprema de Justicia de Tucumán, Sala Laboral" maxLength={160} className={CAMPO} />
+          <input
+            value={tribunal}
+            onChange={(e) => setTribunal(e.target.value)}
+            placeholder={segun("Corte Suprema de Justicia de Tucumán, Sala Laboral", "Sala de lo Civil, Corte Suprema de Justicia")}
+            maxLength={160}
+            className={CAMPO}
+          />
         </label>
         <label className="flex flex-col gap-1 text-[12.5px] text-niebla">
           Fecha
@@ -210,7 +223,7 @@ function FormFallo({ inicial, onGuardar, onCancelar }: { inicial?: Fallo; onGuar
         <input value={fuente} onChange={(e) => setFuente(e.target.value)} placeholder="https://…" maxLength={300} className={CAMPO} />
       </label>
       <div className="flex flex-col gap-1.5">
-        <p className="text-[12.5px] text-niebla">Fuero</p>
+        <p className="text-[12.5px] text-niebla">{mayuscula(V.fuero)}</p>
         <div className="flex flex-wrap gap-2">
           {FUEROS_LISTA.map((f) => (
             <button

@@ -3,11 +3,13 @@
 import { Clock, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { FUEROS } from "@/lib/casos";
+import { ES_SV, segun } from "@/lib/edicion";
 import { DIMENSIONES } from "@/lib/gamificacion";
+import { tribunalDe } from "@/lib/procedimiento";
 import type { Caso } from "@/lib/types";
 import { DIFICULTAD, cx } from "./ui";
 
-/** Número de expediente estable para cada caso (ficticio). */
+/** Número de expediente estable para cada caso (ficticio). Solo lo muestra la edición argentina. */
 export function numeroExpediente(id: string): string {
   let h = 0;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
@@ -27,7 +29,7 @@ function Dificultad({ nivel }: { nivel: number }) {
   );
 }
 
-/** La carátula del expediente: el objeto más reconocible del foro. El color de la tapa indica el fuero. */
+/** La carátula del expediente: el objeto más reconocible del foro. El color de la tapa indica el fuero o materia. */
 export function Caratula({
   caso,
   compacta,
@@ -38,7 +40,7 @@ export function Caratula({
 }: {
   caso: Caso;
   compacta?: boolean;
-  /** En la grilla de casos: el título del caso manda, los autos van chicos y la dificultad y la duración quedan abajo, alineadas entre tarjetas. */
+  /** En la grilla de casos: el título del caso manda, la carátula va chica y la dificultad y la duración quedan abajo, alineadas entre tarjetas. */
   lista?: boolean;
   href?: string;
   pila?: boolean;
@@ -56,13 +58,21 @@ export function Caratula({
       )}
     >
       <div className="flex items-start justify-between gap-3 font-maquina text-[11px] text-carbon/70">
-        <p>
-          Poder Judicial · <span className="font-bold text-carbon/85">Fuero {FUEROS[caso.fuero].nombre.toLowerCase()}</span>
-        </p>
-        <p className="shrink-0">Expte. N.º {numeroExpediente(caso.id)}</p>
+        {ES_SV ? (
+          <p>
+            Órgano Judicial
+            <br />
+            <span className="font-bold text-carbon/85">{tribunalDe(caso)}</span>
+          </p>
+        ) : (
+          <p>
+            Poder Judicial · <span className="font-bold text-carbon/85">Fuero {FUEROS[caso.fuero].nombre.toLowerCase()}</span>
+          </p>
+        )}
+        <p className="shrink-0">{ES_SV ? `Materia ${FUEROS[caso.fuero].nombre.toLowerCase()}` : `Expte. N.º ${numeroExpediente(caso.id)}`}</p>
       </div>
       <div className="mt-2 border-t border-dashed border-carbon/25" />
-      <p className={cx("font-maquina text-[11px] text-carbon/75", compacta ? "mt-2" : "mt-3")}>Autos:</p>
+      <p className={cx("font-maquina text-[11px] text-carbon/75", compacta ? "mt-2" : "mt-3")}>{segun("Autos:", "Expediente:")}</p>
       <h3 className={cx("font-maquina font-bold leading-snug text-carbon", compacta ? "text-[13px]" : "text-[16px]")}>{caso.caratula}</h3>
       {!compacta && <p className="mt-3 max-w-[62ch] text-[14.5px] leading-relaxed text-carbon/85">{caso.resumen}</p>}
       <div className={cx("flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-carbon/75", compacta ? "mt-3" : "mt-4")}>
@@ -103,8 +113,8 @@ function CaratulaLista({ caso, href, className }: { caso: Caso; href?: string; c
       )}
     >
       <div className="flex items-start justify-between gap-3 font-maquina text-[10.5px] text-carbon/70">
-        <span className="font-bold text-carbon/85">Fuero {FUEROS[caso.fuero].nombre.toLowerCase()}</span>
-        <span className="shrink-0">Expte. N.º {numeroExpediente(caso.id)}</span>
+        <span className="font-bold text-carbon/85">{ES_SV ? tribunalDe(caso) : `Fuero ${FUEROS[caso.fuero].nombre.toLowerCase()}`}</span>
+        <span className="shrink-0">{ES_SV ? `Materia ${FUEROS[caso.fuero].nombre.toLowerCase()}` : `Expte. N.º ${numeroExpediente(caso.id)}`}</span>
       </div>
       <div className="mt-2 border-t border-dashed border-carbon/25" />
       <h3 className="mt-2.5 font-maquina text-[15px] font-bold leading-snug text-carbon sm:mt-3 sm:text-[16px]">«{caso.titulo}»</h3>

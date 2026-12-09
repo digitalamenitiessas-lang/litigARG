@@ -5,6 +5,7 @@ import { useState } from "react";
 import { FUEROS } from "@/lib/casos";
 import { fallosDelCaso } from "@/lib/catalogo";
 import { useCatalogo } from "@/lib/catedra";
+import { ES_SV, V, mayuscula, segun } from "@/lib/edicion";
 import { fechaFallo } from "@/lib/jurisprudencia";
 import { etiquetaNorma } from "@/lib/normas";
 import type { Caso, Modo, Parte, Plan } from "@/lib/types";
@@ -60,7 +61,7 @@ export function Expediente({ caso, parte, modo, testigoActivo, plan }: { caso: C
               .map((t) => (
                 <div key={t.id}>
                   <p className={cx("text-xs font-semibold", t.id === testigoActivo ? "text-celeste" : "text-niebla")}>
-                    {t.ofrecidoPor === parte ? "Directo" : "Contraexamen"} · {t.nombre}
+                    {t.ofrecidoPor === parte ? "Directo" : mayuscula(V.contraexamen)} · {t.nombre}
                   </p>
                   <ol className="mt-1 list-decimal pl-5">
                     {plan.preguntas[t.id].map((q, i) => (
@@ -161,7 +162,7 @@ export function Expediente({ caso, parte, modo, testigoActivo, plan }: { caso: C
         {tab === "normas" && (
           <div className="flex flex-col gap-3">
             <p className="text-xs text-niebla">
-              Síntesis pedagógicas. Verificá el texto oficial en InfoLEG o SAIJ antes de usarlo fuera de la simulación. Las reglas de las objeciones, con su fundamento, están en la{" "}
+              Síntesis pedagógicas. Verificá el texto oficial {segun("en InfoLEG o SAIJ", "publicado por la Asamblea Legislativa")} antes de usarlo fuera de la simulación. Las reglas de las objeciones, con su fundamento, están en la{" "}
               <Link href="/guia#objeciones" target="_blank" className="text-celeste hover:underline">
                 Guía del litigante
               </Link>
@@ -185,7 +186,9 @@ export function Expediente({ caso, parte, modo, testigoActivo, plan }: { caso: C
         {tab === "fallos" && (
           <div className="flex flex-col gap-3">
             <p className="text-xs text-niebla">
-              Precedentes que podés invocar en esta audiencia. Citalos por su nombre: «conforme el fallo Vizzoti…». Son síntesis: el texto completo está en la fuente oficial.
+              Precedentes que podés invocar en esta audiencia. Citalos por su{" "}
+              {ES_SV ? `referencia: «conforme la sentencia ${fallos[0]?.nombreCorto ?? "…"}…»` : "nombre: «conforme el fallo Vizzoti…»"}. Son síntesis: el texto completo está en la fuente
+              oficial.
             </p>
             {fallos.map((x) => (
               <div key={x.id} className="rounded-lg border border-linea/70 bg-tinta-hondo/40 p-3">

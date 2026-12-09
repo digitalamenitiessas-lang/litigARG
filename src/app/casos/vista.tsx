@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Caratula } from "@/components/caratula";
 import { BotonLink, Encabezado, Sello, Solapa, cx } from "@/components/ui";
 import { FUEROS } from "@/lib/casos";
+import { V } from "@/lib/edicion";
 import { useCatalogo } from "@/lib/catedra";
 import { useStore } from "@/lib/store";
 import type { Fuero } from "@/lib/types";
@@ -35,7 +36,7 @@ export default function Casos() {
         }
       />
 
-      <div className="flex flex-wrap gap-1.5 sm:gap-2" role="group" aria-label="Filtrar por fuero">
+      <div className="flex flex-wrap gap-1.5 sm:gap-2" role="group" aria-label={`Filtrar por ${V.fuero}`}>
         {(["todos", "laboral", "civil", "penal"] as const).map((f) => (
           <button
             key={f}

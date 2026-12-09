@@ -1,6 +1,7 @@
 import type { CuerpoCatedra } from "./catalogo";
 import type { Fallo } from "./jurisprudencia";
-import { CUERPOS, NORMAS_POR_ID, normaIdDe } from "./normas";
+import { ES_SV, segun } from "./edicion";
+import { CUERPOS, NORMAS_POR_ID, normaIdDe, siglaCuerpo } from "./normas";
 import type { Cita, CuerpoNormativo, EntradaActa, Norma } from "./types";
 
 /* ------------------------------------------------------------------ */
@@ -39,25 +40,52 @@ export function formaPregunta(texto: string): FormaPregunta {
 /* Citas normativas                                                     */
 /* ------------------------------------------------------------------ */
 
-const ALIAS: [RegExp, CuerpoNormativo][] = [
-  [/^(lct|ley de contrato de trabajo|ley 20\.?744)$/i, "LCT"],
-  [/^(ccycn|ccc|código civil y comercial( de la nación)?|codigo civil y comercial)$/i, "CCyCN"],
-  [/^(ley 24\.?449|ley de tránsito|ley nacional de tránsito|lnt)$/i, "LT"],
-  [/^(ley 24\.?240|ldc|ley de defensa del consumidor)$/i, "LDC"],
-  [/^(cp|código penal|codigo penal)$/i, "CP"],
-  [/^(cn|constitución nacional|constitucion nacional|constitución)$/i, "CN"],
-  [/^(cpccn|código procesal civil y comercial( de la nación)?|código procesal civil)$/i, "CPCCN"],
-  [/^(cpp (de )?tucum[áa]n|c[óo]digo procesal penal de tucum[áa]n|ley 8\.?933)$/i, "CPPTuc"],
-  [/^(cppn|código procesal penal( de la nación)?)$/i, "CPPN"],
-  [/^(cadh|convención americana( sobre derechos humanos)?|pacto de san josé de costa rica)$/i, "CADH"],
-];
+// Siglas y nombres con que se cita cada cuerpo normativo de la edición.
+// Argentina: "art. 245 LCT", "art. 1757 CCyCN". El Salvador: "art. 58 CT", "art. 212 Pn.", "art. 209 Pr. Pn.", "art. 11 Cn.".
+const ALIAS: [RegExp, CuerpoNormativo][] = segun<[RegExp, CuerpoNormativo][]>(
+  [
+    [/^(lct|ley de contrato de trabajo|ley 20\.?744)$/i, "LCT"],
+    [/^(ccycn|ccc|código civil y comercial( de la nación)?|codigo civil y comercial)$/i, "CCyCN"],
+    [/^(ley 24\.?449|ley de tránsito|ley nacional de tránsito|lnt)$/i, "LT"],
+    [/^(ley 24\.?240|ldc|ley de defensa del consumidor)$/i, "LDC"],
+    [/^(cp|código penal|codigo penal)$/i, "CP"],
+    [/^(cn|constitución nacional|constitucion nacional|constitución)$/i, "CN"],
+    [/^(cpccn|código procesal civil y comercial( de la nación)?|código procesal civil)$/i, "CPCCN"],
+    [/^(cpp (de )?tucum[áa]n|c[óo]digo procesal penal de tucum[áa]n|ley 8\.?933)$/i, "CPPTuc"],
+    [/^(cppn|código procesal penal( de la nación)?)$/i, "CPPN"],
+    [/^(cadh|convención americana( sobre derechos humanos)?|pacto de san josé de costa rica)$/i, "CADH"],
+  ],
+  [
+    [/^(cn\.?|constituci[óo]n( de la rep[úu]blica)?( de el salvador)?)$/i, "CN"],
+    [/^(c\.?\s?t\.?|c[óo]digo de trabajo)$/i, "CT"],
+    [/^(c\.?\s?c\.?|c[óo]digo civil)$/i, "CC"],
+    [/^(cpcm|c\.?\s?pr\.?\s?c\.?\s?m\.?|c[óo]digo procesal civil y mercantil)$/i, "CPCM"],
+    [/^(lpc|ley de protecci[óo]n al consumidor)$/i, "LPC"],
+    [/^(ltttsv|ley de transporte terrestre(, tr[áa]nsito y seguridad vial)?|ley de tr[áa]nsito)$/i, "LTTTSV"],
+    [/^(lpeat|ley de procedimientos especiales sobre accidentes de tr[áa]nsito)$/i, "LPEAT"],
+    [/^(lrdm|ley de reparaci[óo]n por da[ñn]o moral|ley especial para la regulaci[óo]n de la indemnizaci[óo]n por da[ñn]o moral)$/i, "LRDM"],
+    [/^(c\.?\s?pr\.?\s?pn\.?|pr\.?\s?pn\.?|cpp|c[óo]digo procesal penal)$/i, "CPP"],
+    [/^(c\.?\s?pn\.?|pn\.?|cp|c[óo]digo penal)$/i, "CP"],
+    [/^(cadh|convenci[óo]n americana( sobre derechos humanos)?|pacto de san jos[ée]( de costa rica)?)$/i, "CADH"],
+  ],
+);
 
-const CUERPO_RE =
-  "CPP (?:de )?Tucum[áa]n|C[óo]digo Procesal Penal de Tucum[áa]n|Ley 8\\.?933|LCT|Ley de Contrato de Trabajo|Ley 20\\.?744|CCyCN|CCC|C[óo]digo Civil y Comercial(?: de la Naci[óo]n)?|Ley 24\\.?449|Ley (?:Nacional )?de Tr[áa]nsito|LNT|Ley 24\\.?240|LDC|Ley de Defensa del Consumidor|CP|C[óo]digo Penal|CN|Constituci[óo]n(?: Nacional)?|CPCCN|C[óo]digo Procesal Civil(?: y Comercial)?(?: de la Naci[óo]n)?|CPPN|C[óo]digo Procesal Penal(?: de la Naci[óo]n)?|CADH|Convenci[óo]n Americana(?: sobre Derechos Humanos)?";
+// Más largas primero: en El Salvador, "Pr. Pn." antes que "Pn.", "CPCM" y "CPP" antes que "CP".
+const CUERPO_RE = segun(
+  "CPP (?:de )?Tucum[áa]n|C[óo]digo Procesal Penal de Tucum[áa]n|Ley 8\\.?933|LCT|Ley de Contrato de Trabajo|Ley 20\\.?744|CCyCN|CCC|C[óo]digo Civil y Comercial(?: de la Naci[óo]n)?|Ley 24\\.?449|Ley (?:Nacional )?de Tr[áa]nsito|LNT|Ley 24\\.?240|LDC|Ley de Defensa del Consumidor|CP|C[óo]digo Penal|CN|Constituci[óo]n(?: Nacional)?|CPCCN|C[óo]digo Procesal Civil(?: y Comercial)?(?: de la Naci[óo]n)?|CPPN|C[óo]digo Procesal Penal(?: de la Naci[óo]n)?|CADH|Convenci[óo]n Americana(?: sobre Derechos Humanos)?",
+  "Constituci[óo]n(?: de la Rep[úu]blica)?(?: de El Salvador)?|Cn|C[óo]digo Procesal Civil y Mercantil|CPCM|C\\.?\\s?Pr\\.?\\s?C\\.?\\s?M|C[óo]digo Procesal Penal|C\\.?\\s?Pr\\.?\\s?Pn|Pr\\.?\\s?Pn|CPP|C[óo]digo Penal|C\\.?\\s?Pn|Pn|C[óo]digo de Trabajo|C\\.?\\s?T|C[óo]digo Civil|C\\.?\\s?C|Ley de Protecci[óo]n al Consumidor|LPC|Ley de Transporte Terrestre(?:, Tr[áa]nsito y Seguridad Vial)?|Ley de Tr[áa]nsito|LTTTSV|Ley de Procedimientos Especiales sobre Accidentes de Tr[áa]nsito|LPEAT|Ley de Reparaci[óo]n por Da[ñn]o Moral|LRDM|CP|CADH|Convenci[óo]n Americana(?: sobre Derechos Humanos)?",
+);
 
-// "art. 245 LCT", "arts. 232, 233 y 245 de la LCT", "artículo 1757 del CCyCN", "art. 34 inc. 6 CP", "art. 52 bis LDC"
+// Inciso del artículo. Argentina: "inc. 6". El Salvador también admite "num. 2", "ord. 3º", "lit. a)" y "causal".
+const INCISO = segun(
+  "(?:\\s*inc(?:iso|\\.)?\\s*\\d+)?",
+  "(?:\\s*(?:inc(?:iso|\\.)?|n[úu]m(?:eral|\\.)?|ord(?:inal|\\.)?|lit(?:eral|\\.)?|causal)\\s*(?:\\d+(?:\\.?[ºª°])?|[a-z](?![a-záéíóúñ])\\)?))?",
+);
+
+// Argentina: "art. 245 LCT", "arts. 232, 233 y 245 de la LCT", "artículo 1757 del CCyCN", "art. 34 inc. 6 CP", "art. 52 bis LDC".
+// El Salvador: "art. 58 CT", "arts. 50 y 58 del Código de Trabajo", "artículo 2065 CC", "art. 27 num. 2 Pn.", "art. 209 Pr. Pn.".
 const CITA_RE = new RegExp(
-  `\\b(art(?:s|ículos?|iculos?)?\\.?)\\s+((?:\\d+(?:\\.\\d)?(?:\\s*bis)?(?:\\s*inc(?:iso|\\.)?\\s*\\d+)?(?:\\s*,\\s*|\\s+y\\s+)?)+)\\s*(?:de la |del |de |,\\s*)?(${CUERPO_RE})\\b`,
+  `\\b(art(?:s|ículos?|iculos?)?\\.?)\\s+((?:\\d+(?:\\.\\d)?(?:\\s*bis)?${INCISO}(?:\\s*,\\s*|\\s+y\\s+)?)+)\\s*(?:de la |del |de |,\\s*)?(${CUERPO_RE})\\b`,
   "gi",
 );
 
@@ -71,7 +99,7 @@ function cuerpoDe(texto: string, extra: CuerpoCatedra[] = []): CuerpoNormativo |
 
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Regex de citas para los cuerpos que agregó la cátedra (p. ej. "art. 361 CPP Tucumán"). */
+/** Regex de citas para los cuerpos que agregó la cátedra (p. ej. "art. 361 CPP Tucumán" o "art. 12 LEIV"). */
 function reCuerposExtra(extra: CuerpoCatedra[]): RegExp | null {
   const nombres = extra
     .flatMap((c) => [c.sigla, c.ley, c.nombre])
@@ -80,7 +108,7 @@ function reCuerposExtra(extra: CuerpoCatedra[]): RegExp | null {
     .map((x) => esc(x.trim()).replace(/\\\./g, "\\.?"));
   if (!nombres.length) return null;
   return new RegExp(
-    `\\b(art(?:s|ículos?|iculos?)?\\.?)\\s+((?:\\d+(?:\\.\\d)?(?:\\s*bis)?(?:\\s*inc(?:iso|\\.)?\\s*\\d+)?(?:\\s*,\\s*|\\s+y\\s+)?)+)\\s*(?:de la |del |de |,\\s*)?(${nombres.join("|")})(?![\\p{L}\\d])`,
+    `\\b(art(?:s|ículos?|iculos?)?\\.?)\\s+((?:\\d+(?:\\.\\d)?(?:\\s*bis)?${INCISO}(?:\\s*,\\s*|\\s+y\\s+)?)+)\\s*(?:de la |del |de |,\\s*)?(${nombres.join("|")})(?![\\p{L}\\d])`,
     "giu",
   );
 }
@@ -94,7 +122,10 @@ export interface FuenteCitas {
   fallosPertinentes?: string[];
 }
 
-const CONTEXTO_FALLO = "(fallo|fallos|precedente|precedentes|doctrina|in re|caso|autos|plenario|csjn|corte|jurisprudencia)";
+const CONTEXTO_FALLO = segun(
+  "(fallo|fallos|precedente|precedentes|doctrina|in re|caso|autos|plenario|csjn|corte|jurisprudencia)",
+  "(fallo|fallos|precedente|precedentes|doctrina|in re|caso|autos|sentencia|resolucion|referencia|ref|sala|camara|corte|jurisprudencia|amparo|casacion|inconstitucionalidad)",
+);
 
 export function extraerCitas(texto: string, pertinentes: string[] = [], fuente?: FuenteCitas): Cita[] {
   const citas: Cita[] = [];
@@ -111,10 +142,20 @@ export function extraerCitas(texto: string, pertinentes: string[] = [], fuente?:
         .map((x) => x.trim())
         .filter(Boolean);
       for (const num of numeros) {
-        const articulo = num.replace(/inciso/i, "inc.").replace(/inc\.?\s*/i, "inc. ").replace(/\s+/g, " ");
-        const candidatos = [normaIdDe(cuerpo, articulo), normaIdDe(cuerpo, articulo.split(" inc")[0])];
+        const articulo = !ES_SV
+          ? num.replace(/inciso/i, "inc.").replace(/inc\.?\s*/i, "inc. ").replace(/\s+/g, " ")
+          : num
+              .replace(/°/g, "")
+              .replace(/inciso/i, "inc.")
+              .replace(/n[úu]meral/i, "num.")
+              .replace(/ordinal/i, "ord.")
+              .replace(/literal/i, "lit.")
+              .replace(/n[úu]m\b/i, "num")
+              .replace(/(inc|num|ord|lit)\.?\s*/i, "$1. ")
+              .replace(/\s+/g, " ");
+        const candidatos = [normaIdDe(cuerpo, articulo), normaIdDe(cuerpo, articulo.split(ES_SV ? / (?:(?:inc|num|ord|lit)\.|causal)/ : " inc")[0])];
         const normaId = candidatos.find((id) => porId[id]) ?? null;
-        const etiqueta = `art. ${articulo} ${cuerpo === "LT" ? "Ley 24.449" : cuerpo === "LDC" ? "Ley 24.240" : cuerpo}`;
+        const etiqueta = `art. ${articulo} ${ES_SV ? siglaCuerpo(cuerpo) : cuerpo === "LT" ? "Ley 24.449" : cuerpo === "LDC" ? "Ley 24.240" : cuerpo}`;
         if (vistos.has(etiqueta)) continue;
         vistos.add(etiqueta);
         citas.push({
@@ -139,7 +180,7 @@ export function extraerCitas(texto: string, pertinentes: string[] = [], fuente?:
       if (!enContexto && !entreComillas) continue;
       const pertinente = !fuente.fallosPertinentes || fuente.fallosPertinentes.includes(f.id);
       citas.push({
-        texto: `"${f.nombreCorto}" (${f.tribunal.startsWith("Corte Suprema") ? "CSJN" : f.tribunal.split(",")[0]}, ${f.fecha.slice(0, 4)})`,
+        texto: `"${f.nombreCorto}" (${!ES_SV && f.tribunal.startsWith("Corte Suprema") ? "CSJN" : f.tribunal.split(",")[0]}, ${f.fecha.slice(0, 4)})`,
         normaId: null,
         falloId: f.id,
         estado: pertinente ? "verificada" : "no_pertinente",

@@ -1,3 +1,4 @@
+import { V, segun } from "./edicion";
 import { NORMAS, etiquetaNorma } from "./normas";
 import type { Dimension, Fuero, MotivoObjecion, Norma } from "./types";
 
@@ -21,27 +22,27 @@ export interface ItemRelampago {
 export const RELAMPAGO: ItemRelampago[] = [
   { fuero: "civil", contexto: "directo", pregunta: "¿No es cierto que el semáforo estaba en rojo?", correcta: "sugestiva", explicacion: "Sugiere la respuesta a su propio testigo: vedada en el directo." },
   { fuero: "civil", contexto: "directo", pregunta: "¿Qué vio cuando llegó a la esquina?", correcta: null, explicacion: "Abierta: deja que el testigo relate. Correcta." },
-  { fuero: "laboral", contexto: "directo", pregunta: "¿Desde cuándo su empleador dejó de pagarle en negro?", correcta: "capciosa", explicacion: "Da por probado que le pagaban en negro, un hecho controvertido." },
+  { fuero: "laboral", contexto: "directo", pregunta: segun("¿Desde cuándo su empleador dejó de pagarle en negro?", "¿Desde cuándo su patrono dejó de pagarle las horas extra?"), correcta: "capciosa", explicacion: segun("Da por probado que le pagaban en negro, un hecho controvertido.", "Da por probado que dejó de pagarle, un hecho controvertido.") },
   { fuero: "laboral", contexto: "directo", pregunta: "¿Qué hizo después y por qué se fue antes del cierre?", correcta: "compuesta", explicacion: "Son dos preguntas en una." },
   { fuero: "laboral", contexto: "directo", pregunta: "¿Qué opina usted sobre si el despido fue justo?", correcta: "conclusiva", explicacion: "Pide una conclusión jurídica que corresponde al tribunal." },
-  { fuero: "civil", contexto: "directo", pregunta: "¿Qué habría pasado si el conductor hubiera frenado a tiempo?", correcta: "especulativa", explicacion: "Pide imaginar un hecho que no ocurrió." },
+  { fuero: "civil", contexto: "directo", pregunta: segun("¿Qué habría pasado si el conductor hubiera frenado a tiempo?", "¿Qué habría pasado si el motorista hubiera frenado a tiempo?"), correcta: "especulativa", explicacion: "Pide imaginar un hecho que no ocurrió." },
   { fuero: "penal", contexto: "directo", pregunta: "Describa el lugar donde ocurrió el hecho.", correcta: null, explicacion: "Abierta y pertinente. Correcta." },
-  { fuero: "laboral", contexto: "directo", pregunta: "¿De qué cuadro de fútbol es hincha?", correcta: "impertinente", explicacion: "No tiene relación con los hechos controvertidos." },
+  { fuero: "laboral", contexto: "directo", pregunta: segun("¿De qué cuadro de fútbol es hincha?", "¿De qué equipo de fútbol es aficionado?"), correcta: "impertinente", explicacion: "No tiene relación con los hechos controvertidos." },
   { fuero: "laboral", contexto: "directo", pregunta: "¿Cómo sabe la hora exacta en que llegó?", correcta: null, explicacion: "Abierta: acredita la fuente del conocimiento del testigo." },
   { fuero: "penal", contexto: "directo", pregunta: "Usted estaba muy asustada, ¿verdad?", correcta: "sugestiva", explicacion: "La coletilla '¿verdad?' sugiere la respuesta." },
   { fuero: "laboral", contexto: "directo", pregunta: "Ya nos dijo que llegó a las ocho. ¿A qué hora llegó?", correcta: "repetitiva", explicacion: "La pregunta ya fue formulada y respondida." },
-  { fuero: "civil", contexto: "directo", pregunta: "¿A qué distancia estaba usted del auto?", correcta: null, explicacion: "Pregunta neutra sobre un dato concreto. Correcta." },
-  { fuero: "civil", contexto: "contra", pregunta: "Usted estaba a diez metros, ¿correcto?", correcta: null, explicacion: "Sugestiva, pero en contraexamen está permitida." },
+  { fuero: "civil", contexto: "directo", pregunta: segun("¿A qué distancia estaba usted del auto?", "¿A qué distancia estaba usted del carro?"), correcta: null, explicacion: "Pregunta neutra sobre un dato concreto. Correcta." },
+  { fuero: "civil", contexto: "contra", pregunta: "Usted estaba a diez metros, ¿correcto?", correcta: null, explicacion: `Sugestiva, pero en ${V.contraexamen} está permitida.` },
   { fuero: "laboral", contexto: "contra", pregunta: "¿Es cierto que tiene un juicio contra la empresa y que además la detesta?", correcta: "compuesta", explicacion: "Dos afirmaciones en una sola pregunta." },
   { fuero: "penal", contexto: "contra", pregunta: "¡Usted está mintiendo descaradamente! ¿Por qué no lo admite?", correcta: "hostigante", explicacion: "Discute con el testigo y lo agrede en lugar de preguntar." },
-  { fuero: "penal", contexto: "contra", pregunta: "Usted no tenía puestos los anteojos, ¿cierto?", correcta: null, explicacion: "Cerrada y sugestiva: técnica correcta de contraexamen." },
+  { fuero: "penal", contexto: "contra", pregunta: segun("Usted no tenía puestos los anteojos, ¿cierto?", "Usted no tenía puestos los lentes, ¿cierto?"), correcta: null, explicacion: `Cerrada y sugestiva: técnica correcta de ${V.contraexamen}.` },
   { fuero: "penal", contexto: "contra", pregunta: "¿Qué cree que pensaba el imputado en ese momento?", correcta: "especulativa", explicacion: "El testigo no puede conocer lo que pensaba otra persona." },
   { fuero: "penal", contexto: "contra", pregunta: "¿Por qué le robó la billetera a su vecino el año pasado?", correcta: "capciosa", explicacion: "Afirma como cierto un hecho sin ningún respaldo en la causa." },
-  { fuero: "laboral", contexto: "contra", pregunta: "Usted trabaja hoy para la demandada, ¿no es así?", correcta: null, explicacion: "Expone el interés del testigo. Correcta en contraexamen." },
-  { fuero: "civil", contexto: "contra", pregunta: "En su opinión, ¿el conductor fue negligente?", correcta: "conclusiva", explicacion: "La negligencia es una calificación jurídica que hace el tribunal." },
-  { fuero: "civil", contexto: "contra", pregunta: "Ya respondió que no vio la patente. ¿Vio la patente?", correcta: "repetitiva", explicacion: "Pregunta ya formulada y respondida." },
+  { fuero: "laboral", contexto: "contra", pregunta: "Usted trabaja hoy para la demandada, ¿no es así?", correcta: null, explicacion: `Expone el interés del testigo. Correcta en ${V.contraexamen}.` },
+  { fuero: "civil", contexto: "contra", pregunta: segun("En su opinión, ¿el conductor fue negligente?", "En su opinión, ¿el motorista fue negligente?"), correcta: "conclusiva", explicacion: "La negligencia es una calificación jurídica que hace el tribunal." },
+  { fuero: "civil", contexto: "contra", pregunta: segun("Ya respondió que no vio la patente. ¿Vio la patente?", "Ya respondió que no vio la placa. ¿Vio la placa?"), correcta: "repetitiva", explicacion: "Pregunta ya formulada y respondida." },
   { fuero: "penal", contexto: "contra", pregunta: "¿Qué marca de cerveza vende el bar los domingos?", correcta: "impertinente", explicacion: "Nada tiene que ver con los hechos controvertidos." },
-  { fuero: "civil", contexto: "contra", pregunta: "Usted miraba el celular cuando escuchó la frenada, ¿cierto?", correcta: null, explicacion: "Cerrada, corta y sobre una debilidad: contraexamen de manual." },
+  { fuero: "civil", contexto: "contra", pregunta: "Usted miraba el celular cuando escuchó la frenada, ¿cierto?", correcta: null, explicacion: `Cerrada, corta y sobre una debilidad: ${V.contraexamen} de manual.` },
   { fuero: "penal", contexto: "contra", pregunta: "Si hubiera estado más cerca, ¿lo habría reconocido?", correcta: "especulativa", explicacion: "Pide suponer una situación que no existió." },
 ];
 
@@ -59,8 +60,8 @@ export const FORMAS: ItemForma[] = [
   { pregunta: "¿El hombre era alto?", correcta: "cerrada", explicacion: "Sí o no, sin inducir la respuesta." },
   { pregunta: "El hombre era alto, ¿verdad?", correcta: "sugestiva", explicacion: "La respuesta está en la pregunta." },
   { pregunta: "¿Cómo se enteró del despido?", correcta: "abierta", explicacion: "Empieza con 'cómo'." },
-  { pregunta: "¿Recibió la carta documento?", correcta: "cerrada", explicacion: "Sí o no." },
-  { pregunta: "¿No es verdad que recibió la carta documento el lunes?", correcta: "sugestiva", explicacion: "'¿No es verdad que…?' sugiere la respuesta." },
+  { pregunta: segun("¿Recibió la carta documento?", "¿Recibió la carta de despido?"), correcta: "cerrada", explicacion: "Sí o no." },
+  { pregunta: segun("¿No es verdad que recibió la carta documento el lunes?", "¿No es verdad que recibió la carta de despido el lunes?"), correcta: "sugestiva", explicacion: "'¿No es verdad que…?' sugiere la respuesta." },
   { pregunta: "¿Dónde estaba parada cuando cayó la señora?", correcta: "abierta", explicacion: "Empieza con 'dónde'." },
   { pregunta: "¿Había un cartel de piso mojado?", correcta: "cerrada", explicacion: "Sí o no." },
   { pregunta: "No había ningún cartel, ¿correcto?", correcta: "sugestiva", explicacion: "Afirma el hecho y pide confirmación." },

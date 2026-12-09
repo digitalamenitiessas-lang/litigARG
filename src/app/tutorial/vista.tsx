@@ -14,6 +14,7 @@ import { Logo } from "@/components/shell";
 import { Boton, Sello, cx } from "@/components/ui";
 import { casoRecomendado, rivalRecomendado } from "@/lib/adaptativo";
 import { extraerCitas, formaPregunta, uid } from "@/lib/analisis";
+import { V, mayuscula, segun } from "@/lib/edicion";
 import { callar, hablar } from "@/lib/efectos";
 import { useSonido } from "@/lib/hooks";
 import { aplicarEfecto, entrada, nuevaSesion } from "@/lib/motor";
@@ -29,16 +30,24 @@ import type { Calidad, Caso, EntradaActa, EstadoTestigo, MotivoObjecion, Sesion 
 const CASO: Caso = {
   id: "tutorial",
   fuero: "civil",
-  caratula: "TUTORIAL — PAZ, LUCÍA c/ ENVÍOS RÁPIDOS S.R.L. s/ DAÑOS",
+  caratula: segun("TUTORIAL — PAZ, LUCÍA c/ ENVÍOS RÁPIDOS S.R.L. s/ DAÑOS", "TUTORIAL — ROMERO CONTRA ENVÍOS RÁPIDOS, S.A. DE C.V., POR DAÑOS"),
   titulo: "La bicicleta del patio",
-  resumen:
+  resumen: segun(
     "Una camioneta de reparto que maniobraba marcha atrás en el patio de la facultad aplastó la bicicleta de Lucía. Ella reclama el arreglo; la empresa dice que la bici estaba mal estacionada.",
+    "Una camioneta de reparto que maniobraba marcha atrás en el patio de la facultad aplastó la bicicleta de Lucía. Ella reclama el arreglo; la empresa dice que la bicicleta estaba mal parqueada.",
+  ),
   dificultad: 1,
   duracionMin: 5,
   habilidades: ["teoria", "directo", "contra", "objeciones"],
   partes: {
-    A: { nombre: "Lucía Paz", rol: "Parte actora", pretension: "El pago del arreglo de la bicicleta.", teoria: "", claves: [] },
-    B: { nombre: "Envíos Rápidos S.R.L.", rol: "Parte demandada", pretension: "Rechazo de la demanda.", teoria: "", claves: [] },
+    A: { nombre: segun("Lucía Paz", "Lucía Romero"), rol: `Parte ${V.actora}`, pretension: "El pago del arreglo de la bicicleta.", teoria: "", claves: [] },
+    B: {
+      nombre: segun("Envíos Rápidos S.R.L.", "Envíos Rápidos, S.A. de C.V."),
+      rol: "Parte demandada",
+      pretension: segun("Rechazo de la demanda.", "Que se desestime la demanda."),
+      teoria: "",
+      claves: [],
+    },
   },
   hechos: [],
   controvertidos: [],
@@ -60,7 +69,7 @@ const CASO: Caso = {
       id: "tomas",
       nombre: "Tomás Herrera",
       edad: 31,
-      ocupacion: "Chofer de Envíos Rápidos",
+      ocupacion: segun("Chofer de Envíos Rápidos", "Motorista de Envíos Rápidos"),
       ofrecidoPor: "B",
       relacion: "Conducía la camioneta.",
       sabe: [],
@@ -69,7 +78,7 @@ const CASO: Caso = {
       debilidades: [],
     },
   ],
-  normas: ["CCyCN-1757", "CCyCN-1758"],
+  normas: segun(["CCyCN-1757", "CCyCN-1758"], ["CC-2080", "CC-2073"]),
   origen: "curado",
 };
 
@@ -94,8 +103,10 @@ const ALEGATOS: Opcion[] = [
   },
   {
     id: "b",
-    texto:
+    texto: segun(
       "Señoría: este es un caso sobre una maniobra imprudente. El 3 de abril, una camioneta de Envíos Rápidos retrocedió sin mirar y aplastó la bicicleta de Lucía. Lo va a contar Ramón Díaz, el guardia que lo vio. El dueño de la camioneta responde por el riesgo de la cosa (art. 1757 CCyCN). Vamos a pedir que pague el arreglo.",
+      "Señoría: este es un caso sobre una maniobra imprudente. El 3 de abril, una camioneta de Envíos Rápidos retrocedió sin mirar y aplastó la bicicleta de Lucía. Lo va a contar Ramón Díaz, el guardia que lo vio. El motorista actuó con negligencia y la empresa responde por su dependiente (arts. 2080 y 2073 CC). Vamos a pedir que pague el arreglo.",
+    ),
     calidad: "brillante",
     porque: "Tiene todo: tema del caso, hechos, prueba, derecho y un pedido concreto.",
   },
@@ -123,7 +134,7 @@ const DIRECTO: (Opcion & { objecion?: MotivoObjecion })[] = [
   },
   {
     id: "c",
-    texto: "¿Vio el choque y anotó la patente?",
+    texto: segun("¿Vio el choque y anotó la patente?", "¿Vio el choque y anotó la placa?"),
     calidad: "imprecisa",
     porque: "Es compuesta: son dos preguntas en una. Una idea por pregunta.",
     objecion: "compuesta",
@@ -135,7 +146,7 @@ const CONTRA: (Opcion & { objecion?: MotivoObjecion; respuesta?: string })[] = [
     id: "a",
     texto: "¿Qué estaba haciendo usted cuando retrocedió?",
     calidad: "imprecisa",
-    porque: "Es abierta: en el contraexamen le das espacio al testigo para reforzar su versión. Afirmá y pedí confirmación.",
+    porque: `Es abierta: en el ${V.contraexamen} le das espacio al testigo para reforzar su versión. Afirmá y pedí confirmación.`,
     respuesta: "Estaba haciendo mi trabajo, como siempre, con mucho cuidado, mirando los espejos y atento a todo.",
   },
   {
@@ -156,15 +167,17 @@ const CONTRA: (Opcion & { objecion?: MotivoObjecion; respuesta?: string })[] = [
 const CIERRES: (Opcion & { observacion?: string })[] = [
   {
     id: "a",
-    texto: "Señoría: como dijo el perito, la camioneta iba a 60 km/h, así que la culpa es del chofer.",
+    texto: `Señoría: como dijo el perito, la camioneta iba a 60 km/h, así que la culpa es del ${segun("chofer", "motorista")}.`,
     calidad: "error",
     porque: "En esta audiencia no declaró ningún perito. Nunca afirmes prueba que no se produjo: el tribunal lo advierte y perdés credibilidad.",
     observacion: "El tribunal advierte que en esta audiencia no declaró ningún perito.",
   },
   {
     id: "b",
-    texto:
+    texto: segun(
       "Señoría: Ramón Díaz vio a la camioneta retroceder sin mirar, y el propio chofer admitió que iba mirando el celular. La camioneta es una cosa riesgosa y su dueño responde (arts. 1757 y 1758 CCyCN). Pedimos que se condene a Envíos Rápidos a pagar el arreglo de la bicicleta.",
+      "Señoría: Ramón Díaz vio a la camioneta retroceder sin mirar, y el propio motorista admitió que iba viendo el celular. Actuó con negligencia, y la empresa responde por los actos de su dependiente (arts. 2080 y 2073 CC). Pedimos que se condene a Envíos Rápidos a pagar el arreglo de la bicicleta.",
+    ),
     calidad: "brillante",
     porque: "Conecta la prueba que se produjo con el derecho y cierra con un pedido concreto.",
   },
@@ -211,9 +224,9 @@ export default function Tutorial() {
   const muestra = useMemo(
     () => [
       entrada(0, "sistema", "", "Ejemplo de acta. La tuya empieza cuando el juez abra la audiencia.", "nota"),
-      entrada(0, "juez", JUEZ.nombre, "Se llama a declarar al testigo. Tiene la palabra la parte actora.", "nota"),
+      entrada(0, "juez", JUEZ.nombre, `Se llama a declarar al testigo. Tiene la palabra la parte ${V.actora}.`, "nota"),
       entrada(0, "A", nombre, "¿Dónde estaba usted cuando ocurrió el hecho?", "pregunta", { forma: "abierta", calidad: "buena", porque: "Pregunta abierta: deja que el testigo cuente." }),
-      entrada(0, "testigo", "Carmen Ledesma", "En la garita de la entrada, a unos diez metros.", "respuesta"),
+      entrada(0, "testigo", segun("Carmen Ledesma", "Carmen Salazar"), "En la garita de la entrada, a unos diez metros.", "respuesta"),
     ],
     [nombre],
   );
@@ -281,20 +294,26 @@ export default function Tutorial() {
         setOcupado(null);
         sonar("martillo");
         decir(
-          entrada(0, "juez", JUEZ.nombre, `Se da inicio a la audiencia en los autos ${CASO.caratula}. Están presentes la parte actora, a cargo de ${nombre}, y la parte demandada, a cargo de la ${RIVAL.nombre}. Tiene la palabra la parte actora para su alegato de apertura.`, "apertura"),
+          entrada(
+            0,
+            "juez",
+            JUEZ.nombre,
+            `Se da inicio a la audiencia en ${segun("los autos", "el proceso")} ${CASO.caratula}. Están presentes la parte ${V.actora}, a cargo de ${nombre}, y la parte demandada, a cargo de la ${RIVAL.nombre}. Tiene la palabra la parte ${V.actora} para su alegato de apertura.`,
+            "apertura",
+          ),
         );
         await esperar(1500);
         siguiente();
       }
       if (beat === "directo") {
         decir(
-          entrada(1, "sistema", "", `Examen directo de ${RAMON.nombre}`, "nota"),
-          entrada(1, "juez", JUEZ.nombre, `Se llama a declarar a ${RAMON.nombre}. ¿Jura decir verdad? — "Sí, lo juro." Tiene la palabra la parte actora.`, "nota"),
+          entrada(1, "sistema", "", `${mayuscula(V.examenDirecto)} de ${RAMON.nombre}`, "nota"),
+          entrada(1, "juez", JUEZ.nombre, `Se llama a declarar a ${RAMON.nombre}. ¿Jura decir verdad? — "Sí, lo juro." Tiene la palabra la parte ${V.actora}.`, "nota"),
         );
       }
       if (beat === "objecion1") {
         decir(
-          entrada(2, "sistema", "", `Examen directo de ${TOMAS.nombre} · la contraparte pregunta`, "nota"),
+          entrada(2, "sistema", "", `${mayuscula(V.examenDirecto)} de ${TOMAS.nombre} · la contraparte pregunta`, "nota"),
           entrada(2, "juez", JUEZ.nombre, `Se llama a declarar a ${TOMAS.nombre}. ¿Jura decir verdad? — "Sí, lo juro." Tiene la palabra la parte demandada.`, "nota"),
         );
         await esperar(900);
@@ -302,12 +321,12 @@ export default function Tutorial() {
       }
       if (beat === "objecion2") {
         await esperar(500);
-        decir(entrada(2, "B", RIVAL.nombre, "¿Qué hizo después de estacionar la camioneta?", "pregunta"));
+        decir(entrada(2, "B", RIVAL.nombre, `¿Qué hizo después de ${segun("estacionar", "parquear")} la camioneta?`, "pregunta"));
       }
       if (beat === "contra") {
         decir(
-          entrada(3, "sistema", "", `Contraexamen de ${TOMAS.nombre}`, "nota"),
-          entrada(3, "juez", JUEZ.nombre, `Le recuerdo a ${TOMAS.nombre} que sigue bajo juramento. Tiene la palabra la parte actora para el contraexamen.`, "nota"),
+          entrada(3, "sistema", "", `${mayuscula(V.contraexamen)} de ${TOMAS.nombre}`, "nota"),
+          entrada(3, "juez", JUEZ.nombre, `Le recuerdo a ${TOMAS.nombre} que sigue bajo juramento. Tiene la palabra la parte ${V.actora} para el ${V.contraexamen}.`, "nota"),
         );
       }
       if (beat === "sentencia") {
@@ -321,7 +340,10 @@ export default function Tutorial() {
             4,
             "juez",
             JUEZ.nombre,
-            "Se hace lugar a la demanda: Envíos Rápidos S.R.L. deberá pagar el arreglo de la bicicleta. El testimonio del guardia y la admisión del chofer acreditan la maniobra imprudente; el dueño de la camioneta responde por el riesgo de la cosa (arts. 1757 y 1758 CCyCN).",
+            segun(
+              "Se hace lugar a la demanda: Envíos Rápidos S.R.L. deberá pagar el arreglo de la bicicleta. El testimonio del guardia y la admisión del chofer acreditan la maniobra imprudente; el dueño de la camioneta responde por el riesgo de la cosa (arts. 1757 y 1758 CCyCN).",
+              "Se estima la demanda: Envíos Rápidos, S.A. de C.V., deberá pagar el arreglo de la bicicleta. El testimonio del guardia y la admisión del motorista acreditan la maniobra negligente, y la empresa responde por su dependiente (arts. 2080 y 2073 CC).",
+            ),
             "veredicto",
           ),
         );
@@ -346,7 +368,18 @@ export default function Tutorial() {
     setOcupado({ quien: "rival", nombre: RIVAL.nombre, accion: "se pone de pie para alegar…" });
     await esperar(900);
     setOcupado(null);
-    decir(entrada(0, "B", RIVAL.nombre, "Señoría: la bicicleta estaba mal estacionada, en la zona de carga. El chofer maniobró con cuidado. Vamos a pedir el rechazo de la demanda.", "alegato"));
+    decir(
+      entrada(
+        0,
+        "B",
+        RIVAL.nombre,
+        segun(
+          "Señoría: la bicicleta estaba mal estacionada, en la zona de carga. El chofer maniobró con cuidado. Vamos a pedir el rechazo de la demanda.",
+          "Señoría: la bicicleta estaba mal parqueada, en la zona de carga. El motorista maniobró con cuidado. Vamos a pedir que se desestime la demanda.",
+        ),
+        "alegato",
+      ),
+    );
     mover(-4, 0, `Alegato de ${RIVAL.nombre}`);
     await esperar(1800);
     siguiente();
@@ -369,7 +402,16 @@ export default function Tutorial() {
     await esperar(800);
     setOcupado(null);
     decir(
-      entrada(1, "testigo", RAMON.nombre, "Estaba en la garita. Vi una camioneta de reparto que entró marcha atrás, rápido, sin nadie que la guiara, y se llevó puesta una bicicleta que estaba atada al bicicletero.", "respuesta"),
+      entrada(
+        1,
+        "testigo",
+        RAMON.nombre,
+        segun(
+          "Estaba en la garita. Vi una camioneta de reparto que entró marcha atrás, rápido, sin nadie que la guiara, y se llevó puesta una bicicleta que estaba atada al bicicletero.",
+          "Estaba en la garita. Vi una camioneta de reparto que entró marcha atrás, rápido, sin nadie que la guiara, y le pasó encima a una bicicleta que estaba amarrada en el parqueo de bicicletas.",
+        ),
+        "respuesta",
+      ),
     );
     mover(7, 1, "Tu testigo relató la maniobra con detalle");
     ganar(errores === 0 ? 15 : 8);
@@ -397,11 +439,17 @@ export default function Tutorial() {
     setOcupado({ quien: "testigo", nombre: RAMON.nombre, accion: "piensa…" });
     await esperar(800);
     setOcupado(null);
-    const r = /dónde|donde|lugar|bicicletero|estacion|ubica/i.test(t)
-      ? "La bici estaba en el bicicletero, pegado a la pared, fuera de la zona de carga. Ahí estacionan todos los estudiantes."
-      : /cómo|como|describa|manej|maniobr|chofer|conduc/i.test(t)
-        ? "El chofer venía mirando el celular. No tocó bocina ni frenó hasta que sintió el golpe."
-        : "Lo que le dije: la camioneta retrocedió sin mirar. La bici estaba en el bicicletero, fuera de la zona de carga.";
+    const r = segun(/dónde|donde|lugar|bicicletero|estacion|ubica/i, /dónde|donde|lugar|parqueo|parque|estacion|ubica/i).test(t)
+      ? segun(
+          "La bici estaba en el bicicletero, pegado a la pared, fuera de la zona de carga. Ahí estacionan todos los estudiantes.",
+          "La bicicleta estaba en el parqueo de bicicletas, pegado a la pared, fuera de la zona de carga. Ahí parquean todos los estudiantes.",
+        )
+      : segun(/cómo|como|describa|manej|maniobr|chofer|conduc/i, /cómo|como|describa|manej|maniobr|motorista|chofer|conduc/i).test(t)
+        ? segun("El chofer venía mirando el celular. No tocó bocina ni frenó hasta que sintió el golpe.", "El motorista venía viendo el celular. No pitó ni frenó hasta que sintió el golpe.")
+        : segun(
+            "Lo que le dije: la camioneta retrocedió sin mirar. La bici estaba en el bicicletero, fuera de la zona de carga.",
+            "Lo que le dije: la camioneta retrocedió sin mirar. La bicicleta estaba en el parqueo de bicicletas, fuera de la zona de carga.",
+          );
     decir(entrada(1, "testigo", RAMON.nombre, r, "respuesta"));
     mover(5, 1, "Tu testigo aportó un dato clave");
     ganar(12);
@@ -455,7 +503,7 @@ export default function Tutorial() {
     }
     await esperar(700);
     decir(entrada(2, "testigo", TOMAS.nombre, "Bajé a entregar un paquete y, cuando volví a mover la camioneta, sentí un golpe atrás.", "respuesta"));
-    mover(-3, 0, "El chofer dio su versión");
+    mover(-3, 0, `El ${segun("chofer", "motorista")} dio su versión`);
     await esperar(1200);
     decir(entrada(2, "B", RIVAL.nombre, "No hay más preguntas, Señoría.", "nota"));
     await esperar(1500);
@@ -468,7 +516,7 @@ export default function Tutorial() {
       await esperar(600);
       decir(entrada(3, "B", RIVAL.nombre, `Objeción, Señoría: la pregunta es ${MOTIVOS[o.objecion].nombre.toLowerCase()}.`, "objecion", { motivo: o.objecion }));
       await esperar(600);
-      decir(entrada(3, "juez", JUEZ.nombre, "Ha lugar. Una pregunta por vez, letrado.", "resolucion", { haLugar: true }));
+      decir(entrada(3, "juez", JUEZ.nombre, segun("Ha lugar. Una pregunta por vez, letrado.", "Ha lugar. Una pregunta a la vez, licenciado."), "resolucion", { haLugar: true }));
       sonar("sello");
       mover(-2, -4, "La contraparte objetó con éxito tu pregunta");
       return fallar(o.calidad, o.porque, o.id);
@@ -487,7 +535,7 @@ export default function Tutorial() {
     setEstadoTomas("incómodo");
     setDevolucion({ calidad: "brillante", texto: o.porque });
     sonar("acierto");
-    mover(10, 2, "El chofer admitió que iba mirando el celular");
+    mover(10, 2, segun("El chofer admitió que iba mirando el celular", "El motorista admitió que iba viendo el celular"));
     ganar(errores === 0 ? 20 : 10);
     await esperar(1700);
     decir(entrada(3, "A", nombre, "Sin más preguntas, Señoría.", "nota"));
@@ -565,11 +613,14 @@ export default function Tutorial() {
     sala: "Esta es la sala. En el centro está el acta: todo lo que se dice queda registrado, y cada intervención tuya recibe una marca, como la «!» de esa pregunta bien hecha. Arriba, el estrado muestra quién tiene la palabra.",
     tablero: "El tablero muestra hacia dónde se inclina el tribunal y, debajo, por qué se movió. Tu credibilidad baja si objetás sin motivo. Cada acierto suma XP.",
     alegato: "Primero, los alegatos de apertura. Representás a Lucía. Elegí el mejor alegato.",
-    directo: "Ahora interrogás a tu testigo, Ramón. En el examen directo las preguntas son abiertas: dejá que el testigo cuente. Elegí tu primera pregunta.",
+    directo: `Ahora interrogás a tu testigo, Ramón. En el ${V.examenDirecto} las preguntas son abiertas: dejá que el testigo cuente. Elegí tu primera pregunta.`,
     libre: "Ahora escribí vos una pregunta abierta para Ramón. Empezala con qué, cómo, dónde o describa.",
     objecion1: "Ahora pregunta la contraparte a su propio testigo. Si la pregunta es indebida, objetá antes de que conteste: tocá ¡Objeción! y elegí el motivo.",
     objecion2: "Otra pregunta de la contraparte. ¿Objetás o la dejás pasar?",
-    contra: "Ahora contraexaminás al chofer. En el contraexamen, preguntas cerradas y cortas sobre sus debilidades. Elegí.",
+    contra: segun(
+      "Ahora contraexaminás al chofer. En el contraexamen, preguntas cerradas y cortas sobre sus debilidades. Elegí.",
+      "Ahora contrainterrogás al motorista. En el contrainterrogatorio, preguntas cerradas y cortas sobre sus debilidades. Elegí.",
+    ),
     cierre: "Último paso: el alegato final. Conectá la prueba que se produjo con el derecho y pedí algo concreto.",
   };
 
@@ -662,7 +713,7 @@ export default function Tutorial() {
                     }}
                     autoFocus
                     maxLength={300}
-                    placeholder="Por ejemplo: ¿Dónde estaba estacionada la bicicleta?"
+                    placeholder={`Por ejemplo: ¿Dónde estaba ${segun("estacionada", "parqueada")} la bicicleta?`}
                     aria-label="Tu pregunta abierta"
                     className="min-w-0 flex-1 rounded-xl border border-linea bg-pizarra px-4 py-3 text-[15px] outline-none placeholder:text-niebla/60 focus:border-celeste"
                   />
@@ -739,7 +790,7 @@ export default function Tutorial() {
             </div>
             <ul className="mt-6 flex flex-col gap-2 text-sm">
               <li>✓ El alegato de apertura cuenta qué pasó, cómo lo vas a probar y qué pedís.</li>
-              <li>✓ En el directo, preguntas abiertas; en el contraexamen, cerradas.</li>
+              <li>✓ En el directo, preguntas abiertas; en el {V.contraexamen}, cerradas.</li>
               <li>✓ Se objeta lo indebido; lo correcto se deja pasar.</li>
               <li>✓ El alegato final usa solo la prueba que se produjo.</li>
             </ul>

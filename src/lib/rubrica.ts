@@ -1,3 +1,4 @@
+import { V, mayuscula } from "./edicion";
 import { DIMENSIONES, DIMENSIONES_LISTA } from "./gamificacion";
 import type { Dimension } from "./types";
 
@@ -26,7 +27,7 @@ export const NIVELES: Record<Dimension, [string, string, string, string, string]
     "Hace algunas preguntas cerradas, pero sin un objetivo claro, y a veces discute con el testigo.",
     "Preguntas cerradas y cortas en general; expone alguna debilidad, aunque por momentos pierde el control.",
     "Controla al testigo con una idea por pregunta y expone debilidades que sirven para el alegato final.",
-    "Contraexamen breve y dirigido: obtiene las concesiones clave y se detiene a tiempo, sin la pregunta de más.",
+    `${mayuscula(V.contraexamen)} breve y dirigido: obtiene las concesiones clave y se detiene a tiempo, sin la pregunta de más.`,
   ],
   objeciones: [
     "No objeta preguntas claramente indebidas, u objeta sin motivo.",

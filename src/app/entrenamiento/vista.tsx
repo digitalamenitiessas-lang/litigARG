@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BarraProgreso, Boton, Encabezado, cx } from "@/components/ui";
 import { FORMAS, RELAMPAGO, itemsNorma, mezclar } from "@/lib/drills";
+import { V, mayuscula, segun } from "@/lib/edicion";
 import { useSonido } from "@/lib/hooks";
 import { FUEROS } from "@/lib/casos";
 import { motivoProcede } from "@/lib/catalogo";
@@ -18,7 +19,7 @@ type DrillId = "relampago" | "forma" | "norma";
 
 const DRILLS: { id: DrillId; nombre: string; descripcion: string; segundos: number; icono: typeof Zap; dimension: string }[] = [
   { id: "relampago", nombre: "Objeción relámpago", descripcion: "Una pregunta, unos segundos: ¿se objeta? ¿Por qué motivo?", segundos: 9, icono: Zap, dimension: "Objeciones" },
-  { id: "forma", nombre: "Abierta o cerrada", descripcion: "Clasificá preguntas al instante: la base del directo y del contraexamen.", segundos: 6, icono: HelpCircle, dimension: "Examen directo y contraexamen" },
+  { id: "forma", nombre: "Abierta o cerrada", descripcion: `Clasificá preguntas al instante: la base del directo y del ${V.contraexamen}.`, segundos: 6, icono: HelpCircle, dimension: `${mayuscula(V.examenDirecto)} y ${V.contraexamen}` },
   { id: "norma", nombre: "Norma exacta", descripcion: "Te mostramos qué dice la norma; vos elegís el artículo.", segundos: 12, icono: BookMarked, dimension: "Fundamentación jurídica" },
 ];
 
@@ -40,7 +41,7 @@ function armarRondas(drill: DrillId): Ronda[] {
       .slice(0, 10)
       .map((it) => ({
         enunciado: it.pregunta,
-        contexto: `${it.contexto === "directo" ? "Examen directo" : "Contraexamen"} · ${FUEROS[it.fuero].nombre}`,
+        contexto: `${mayuscula(it.contexto === "directo" ? V.examenDirecto : V.contraexamen)} · ${FUEROS[it.fuero].nombre}`,
         opciones: [{ id: "ninguna", texto: "Sin objeción" }, ...cat.motivosActivos.map((m) => ({ id: m, texto: cat.motivos[m].nombre }))],
         correcta: it.correcta ?? "ninguna",
         explicacion: it.explicacion,
@@ -173,9 +174,9 @@ function Muestra({ id }: { id: DrillId }) {
       {id === "norma" && (
         <div className="flex h-full items-center gap-4">
           <div className="papel rounded-[4px] px-3 py-2 font-maquina text-[11.5px] leading-snug shadow-[0_8px_18px_-10px_rgb(20_33_61/0.28)] transition-transform group-hover:-rotate-1">
-            Indemnización por antigüedad: un mes de sueldo por cada año…
+            {segun("Indemnización por antigüedad: un mes de sueldo por cada año…", "Despido sin causa justificada: treinta días de salario básico por cada año de servicio…")}
           </div>
-          <span className="cifra shrink-0 text-[26px] font-bold text-manila">art. 245</span>
+          <span className="cifra shrink-0 text-[26px] font-bold text-manila">{segun("art. 245", "art. 58")}</span>
         </div>
       )}
     </div>

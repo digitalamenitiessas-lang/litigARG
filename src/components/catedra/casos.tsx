@@ -3,6 +3,7 @@
 import { Sparkles, Trash2 } from "lucide-react";
 import { CASOS, FUEROS } from "@/lib/casos";
 import { useCatedra } from "@/lib/catedra";
+import { V, mayuscula, segun } from "@/lib/edicion";
 import type { Fuero } from "@/lib/types";
 import { BotonLink, DIFICULTAD, Solapa, cx } from "../ui";
 import { Bloque, CAMPO, Interruptor } from "./controles";
@@ -33,7 +34,7 @@ export function CasosCatedra() {
         return (
           <div key={fuero} className="flex flex-col">
             <p className="mb-1 flex items-center gap-2 text-[12.5px] text-niebla">
-              <Solapa fuero={fuero} /> Fuero {FUEROS[fuero].nombre.toLowerCase()}
+              <Solapa fuero={fuero} /> {mayuscula(V.fuero)} {FUEROS[fuero].nombre.toLowerCase()}
             </p>
             <ul>
               {lista.map((c) => {
@@ -95,9 +96,10 @@ export function Indicaciones() {
           onBlur={(e) => actualizar((a) => void (a.indicaciones.npc = e.target.value))}
           rows={6}
           maxLength={3000}
-          placeholder={
-            "Ejemplos:\nEn penal, aplicá el Código Procesal Penal de Tucumán (Ley 8933): las partes presentan su teoría del caso en el alegato de apertura.\nEl tribunal pide que cada parte se presente antes de alegar."
-          }
+          placeholder={segun(
+            "Ejemplos:\nEn penal, aplicá el Código Procesal Penal de Tucumán (Ley 8933): las partes presentan su teoría del caso en el alegato de apertura.\nEl tribunal pide que cada parte se presente antes de alegar.",
+            "Ejemplos:\nEn penal, los alegatos iniciales deben presentar la teoría del caso en no más de cinco minutos.\nEl tribunal pide que cada parte se presente antes de alegar.",
+          )}
           className={cx(CAMPO, "resize-y leading-relaxed")}
           aria-label="Indicaciones para los personajes"
         />

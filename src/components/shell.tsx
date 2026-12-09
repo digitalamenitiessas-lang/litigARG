@@ -9,7 +9,9 @@ import { useEffect, type ReactNode } from "react";
 import { iniciarCuenta, useCuenta } from "@/lib/cuenta";
 import { nivelDe, rangoDe } from "@/lib/gamificacion";
 import { useHidratado, useSonido } from "@/lib/hooks";
+import { segun } from "@/lib/edicion";
 import { institucion } from "@/lib/institucion";
+import { PRODUCTO } from "@/lib/producto";
 import { useStore } from "@/lib/store";
 import { cuentasDisponibles } from "@/lib/supabase";
 import { BarraProgreso, cx } from "./ui";
@@ -26,7 +28,7 @@ const NAV_DOCENTE = { href: "/catedra", nombre: "Cátedra", corto: "Cátedra", i
 export function Logo({ className, emblema = false }: { className?: string; emblema?: boolean }) {
   const marca = (
     <span className={cx("titular text-[20px] font-black text-papel", className)}>
-      Litig<span className="text-celeste">ARG</span>
+      {PRODUCTO.raiz}<span className="text-celeste">{PRODUCTO.sufijo}</span>
     </span>
   );
   if (!emblema || !institucion) return marca;
@@ -267,7 +269,7 @@ function EnlaceCuenta() {
   );
 }
 
-/** Credencial de matrícula: tomo (nivel) y folio (puntaje), como en el Colegio de Abogados. */
+/** Credencial del litigante. LitigARG: tomo (nivel) y folio (puntaje), como en el Colegio de Abogados. LitigaSV: nivel y puntaje, con la franja de la institución. */
 function MatriculaMini() {
   const xp = useStore((s) => s.xp);
   const elo = useStore((s) => s.elo);
@@ -289,8 +291,8 @@ function MatriculaMini() {
           </div>
           <ControlesSonido />
         </div>
-        <p className="mt-2 font-maquina text-[11px] text-niebla" title={`Tomo: tu nivel (${n.nivel}). Folio: tu puntaje de litigante (${elo}).`}>
-          T° {n.nivel} F° {elo}
+        <p className="mt-2 font-maquina text-[11px] text-niebla" title={segun(`Tomo: tu nivel (${n.nivel}). Folio: tu puntaje de litigante (${elo}).`, `Nivel ${n.nivel}. Puntaje de litigante: ${elo}.`)}>
+          {segun(`T° ${n.nivel} F° ${elo}`, `Nivel ${n.nivel} · ${elo} pts`)}
         </p>
         <BarraProgreso valor={n.progreso * 100} color="var(--color-sol)" className="mt-2" alto={4} />
         <div className="mt-1.5 flex items-center justify-between text-[11px] text-niebla">

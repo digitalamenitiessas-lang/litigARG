@@ -1,10 +1,10 @@
-// Modelo de dominio de LitigARG.
+// Modelo de dominio del simulador, común a LitigARG (Argentina) y LitigaSV (El Salvador).
 
 import type { PreguntaRival, RespuestaPreguntaUsuario } from "./ia/esquemas";
 
 export type Fuero = "laboral" | "civil" | "penal";
 
-/** Lado procesal genérico. A = actora / fiscalía; B = demandada / defensa. */
+/** Lado procesal genérico. A = actora o demandante / fiscalía; B = demandada / defensa. */
 export type Parte = "A" | "B";
 
 export type Dimension =
@@ -26,7 +26,7 @@ export type MotivoObjecion =
   | "especulativa";
 
 export interface Norma {
-  id: string; // p. ej. "LCT-245"
+  id: string; // p. ej. "LCT-245" (LitigARG) o "CT-58" (LitigaSV)
   cuerpo: CuerpoNormativo;
   articulo: string; // "245", "34 inc. 6"
   titulo: string;
@@ -34,17 +34,28 @@ export interface Norma {
 }
 
 export type CuerpoNormativo =
+  // Argentina
   | "LCT"
   | "CCyCN"
   | "LT"
   | "LDC"
-  | "CP"
-  | "CN"
   | "CPCCN"
   | "CPPN"
   | "CPPTuc"
+  // El Salvador
+  | "CT"
+  | "CC"
+  | "CPCM"
+  | "LPC"
+  | "LTTTSV"
+  | "LPEAT"
+  | "LRDM"
+  | "CPP"
+  // Comunes
+  | "CP"
+  | "CN"
   | "CADH"
-  // Cuerpos que agrega la cátedra (p. ej. un código procesal provincial).
+  // Cuerpos que agrega la cátedra (p. ej. un código procesal provincial o una ley especial).
   | (string & {});
 
 export interface PruebaDocumental {
@@ -75,7 +86,7 @@ export interface Testigo {
 
 export interface LadoCaso {
   nombre: string;
-  rol: string; // "Parte actora (trabajadora)", "Fiscalía"...
+  rol: string; // "Parte actora (trabajadora)", "Parte demandante (trabajadora)", "Fiscalía"...
   pretension: string;
   teoria: string; // teoría del caso sugerida
   claves: string[]; // pistas pedagógicas
@@ -97,6 +108,8 @@ export interface Caso {
   testigos: Testigo[];
   normas: string[]; // ids de la base normativa
   origen: "curado" | "ia";
+  /** LitigaSV, penal: quién decide. Por defecto, un Tribunal de Sentencia unipersonal; "jurado" para los delitos del art. 52 CPP (por ejemplo, lesiones). */
+  tribunal?: "sentencia" | "jurado";
   /** Teoría del caso de cada parte en proposiciones fácticas. Si falta, se deriva de los controvertidos. */
   proposiciones?: Partial<Record<Parte, Proposicion[]>>;
 }
@@ -108,7 +121,7 @@ export interface FuenteProp {
   testigo?: string;
   /** Índice en la ficha "sabe" del testigo. */
   sabe?: number;
-  /** Índice en las debilidades del testigo (la admite en el contraexamen). */
+  /** Índice en las debilidades del testigo (la admite en el contraexamen o contrainterrogatorio). */
   debilidad?: number;
   documento?: string;
   /** Cómo se muestra en el mapa, breve. */

@@ -5,6 +5,7 @@
  */
 import { extraerCitas, formaPregunta, uid } from "./analisis";
 import { CASOS } from "./casos";
+import { segun } from "./edicion";
 import { XP } from "./gamificacion";
 import { demoAlegatoRival, demoAlegatoUsuario, demoEvaluacion, demoPreguntaRival, demoPreguntaUsuario } from "./ia/demo";
 import type { TurnoRequest } from "./ia/esquemas";
@@ -15,9 +16,9 @@ import { LIMITE_PREGUNTAS, PREGUNTAS_RIVAL, construirPasos, describirPaso } from
 import { teoriaParaEvaluar, toquesAlegato, toquesRespuesta } from "./teoria";
 import type { Caso, EntradaActa, Evaluacion, Fuero, MotivoObjecion, Parte, Paso, Sesion } from "./types";
 
-export const NOMBRE_EJEMPLO = "Julieta Ferreyra";
+export const NOMBRE_EJEMPLO = segun("Julieta Ferreyra", "Rebeca Alvarado");
 /** Semilla elegida para que la progresión se lea clara: pierde la primera, empata la segunda, gana la tercera. */
-const SEMILLA = 28;
+const SEMILLA = segun(28, 13);
 
 export interface AudienciaEjemplo {
   caso: Caso;

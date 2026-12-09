@@ -7,6 +7,7 @@ import { extraerCitas, formaPregunta, normalizar, similitud } from "../analisis"
 import { calidadAlegato, calidadPregunta, estadoInicial, estadoTras } from "../devolucion";
 import { FUEROS } from "../casos";
 import { rivalConCatedra, type ContextoCatedra } from "../catalogo";
+import { ES_SV, V, segun } from "../edicion";
 import { NORMAS_POR_ID, etiquetaNorma } from "../normas";
 import { conArticulo } from "../motor";
 import { juezPorId, rivalPorId } from "../npcs";
@@ -60,7 +61,7 @@ function resolucionTexto(juezId: string, haLugar: boolean, motivo: MotivoObjecio
   const juez = juezPorId(juezId);
   if (juez.id === "villafane") return haLugar ? "Ha lugar. Reformule." : "No ha lugar. Continúe.";
   if (juez.id === "cainzo")
-    return haLugar ? `Ha lugar: la pregunta es ${motivo}. Vaya al punto, letrado.` : "No ha lugar. Sigamos.";
+    return haLugar ? `Ha lugar: la pregunta es ${motivo}. Vaya al punto, ${segun("letrado", "licenciado")}.` : "No ha lugar. Sigamos.";
   return haLugar
     ? `Ha lugar. La pregunta resulta ${motivo}; le pido que la reformule de manera que el testigo relate por sí mismo.`
     : "No ha lugar. La pregunta es admisible en este tipo de examen. Puede responder.";
@@ -68,7 +69,7 @@ function resolucionTexto(juezId: string, haLugar: boolean, motivo: MotivoObjecio
 
 /** Cómo se presenta el testigo al acreditarlo. El grado policial no forma parte del nombre. */
 function presentacion(t: Testigo): string {
-  const nombre = t.nombre.replace(/^(cabo|sargento|suboficial|oficial|subcomisario|comisario|inspector|agente)\s+/i, "");
+  const nombre = t.nombre.replace(segun(/^(cabo|sargento|suboficial|oficial|subcomisario|comisario|inspector|agente)\s+/i, /^(agente|cabo|sargento|subinspector|inspector|subcomisionado|comisionado|oficial)\s+/i), "");
   return `Me llamo ${nombre}, tengo ${t.edad} años y soy ${t.ocupacion.charAt(0).toLowerCase() + t.ocupacion.slice(1)}.`;
 }
 
@@ -80,7 +81,7 @@ function respuestaTestigo(caso: Caso, paso: Examen, pregunta: string, usadas: Se
   const forma = formaPregunta(pregunta);
   if (paso.tipo === "directo" && ACREDITACION.test(normalizar(pregunta)))
     return { texto: presentacion(t), favorable: 1, acredita: true };
-  // Contraexamen sobre una debilidad: el testigo la admite.
+  // Contraexamen o contrainterrogatorio sobre una debilidad: el testigo la admite.
   if (paso.tipo === "contra") {
     const deb = [...t.debilidades].sort((a, b) => similitud(pregunta, b) - similitud(pregunta, a))[0];
     if (deb && similitud(pregunta, deb) >= 0.25) {
@@ -164,16 +165,16 @@ export function demoPreguntaUsuario(req: TurnoRequest): RespuestaPreguntaUsuario
   // La primera presentación del testigo es la acreditación que pide el directo, no una respuesta pobre.
   const acreditaNueva = r.acredita && forma === "abierta" && !dichas.includes(r.texto);
   const v = acreditaNueva
-    ? { calidad: "buena" as const, porque: "Acreditaste a tu testigo: el tribunal sabe quién es antes de oír su relato." }
+    ? { calidad: "buena" as const, porque: segun("Acreditaste a tu testigo: el tribunal sabe quién es antes de oír su relato.", "Testigo acreditado: el tribunal sabe quién es antes de oír su relato.") }
     : calidadPregunta(paso.tipo, forma, r.favorable, null);
   const admitio = paso.tipo === "contra" && r.favorable >= 5;
   // El consejo no puede elogiar la pregunta si el acta la marca como poco útil: la forma era buena, el tema no.
   const consejo = !mentor
     ? null
     : acreditaNueva
-      ? "Bien: acreditaste a tu testigo. Ahora llevalo a lo que vio, oyó o hizo."
+      ? segun("Bien: acreditaste a tu testigo. Ahora llevalo a lo que vio, oyó o hizo.", "Bien: el testigo quedó acreditado. Ahora conviene llevarlo a lo que vio, oyó o hizo.")
       : paso.tipo === "directo" && forma === "abierta" && r.favorable <= 0
-        ? "La forma es buena, pero el testigo no sabe de eso. Preguntale por lo que vivió: lo que vio, oyó o hizo."
+        ? `La forma es buena, pero el testigo no sabe de eso. ${segun("Preguntale", "Conviene preguntar")} por lo que vivió: lo que vio, oyó o hizo.`
         : mentor;
   return {
     objecion: null,
@@ -195,7 +196,7 @@ function consejoPregunta(forma: string, tipo: "directo" | "contra", motivo: Moti
     if (forma === "abierta") return "Buena pregunta abierta: dejaste que el testigo cuente. Ahora encauzalo hacia el hecho controvertido.";
     return "Pregunta cerrada: sirve para fijar un dato, pero en el directo conviene que el testigo relate.";
   }
-  if (forma === "abierta") return "En el contraexamen, las abiertas le dan espacio al testigo para reforzar su versión. Afirmá y pedí confirmación.";
+  if (forma === "abierta") return `En el ${V.contraexamen}, las abiertas le dan espacio al testigo para reforzar su versión. Afirmá y pedí confirmación.`;
   if (forma === "compuesta") return "Pregunta compuesta: el testigo elige qué contestar. Una idea por pregunta.";
   return "Bien: cerrada y corta. Apuntá a una debilidad concreta del testigo.";
 }
@@ -220,7 +221,7 @@ export function demoPreguntaRival(req: TurnoRequest): PreguntaRival {
         pregunta: sugestivas[n % sugestivas.length],
         objetable: true,
         motivo: "sugestiva",
-        explicacion: "Pregunta sugestiva en examen directo: le pone la respuesta en la boca al propio testigo.",
+        explicacion: `Pregunta sugestiva en ${V.examenDirecto}: le pone la respuesta en la boca al propio testigo.`,
         respuesta: "Sí, así es.",
         intencion: "Fijar un hecho favorable sin dejar que el testigo lo relate.",
         estadoTestigo: estado === "nervioso" ? "sereno" : estado,
@@ -232,7 +233,7 @@ export function demoPreguntaRival(req: TurnoRequest): PreguntaRival {
         pregunta: generica,
         objetable: true,
         motivo: "sugestiva",
-        explicacion: "Pregunta sugestiva en examen directo: sugiere al testigo que afirme que vio todo.",
+        explicacion: `Pregunta sugestiva en ${V.examenDirecto}: sugiere al testigo que afirme que vio todo.`,
         respuesta: "Sí, lo vi bien.",
         intencion: "Reforzar la credibilidad del testigo sin que lo demuestre.",
         estadoTestigo: estado,
@@ -249,7 +250,7 @@ export function demoPreguntaRival(req: TurnoRequest): PreguntaRival {
       pregunta: abiertas[n % abiertas.length],
       objetable: false,
       motivo: null,
-      explicacion: "Pregunta abierta, admisible en examen directo.",
+      explicacion: `Pregunta abierta, admisible en ${V.examenDirecto}.`,
       respuesta: n === 0 ? presentacion(t) : hecho,
       intencion: "Dejar que el testigo relate un hecho favorable.",
       estadoTestigo: estado === "nervioso" && n > 0 ? "sereno" : estado,
@@ -257,7 +258,7 @@ export function demoPreguntaRival(req: TurnoRequest): PreguntaRival {
     };
   }
 
-  // Contraexamen del rival sobre un testigo de la parte usuaria.
+  // Contraexamen o contrainterrogatorio del rival sobre un testigo de la parte usuaria.
   const deb = t.debilidades[n % t.debilidades.length];
   if (errar) {
     const otra = t.debilidades[(n + 1) % t.debilidades.length];
@@ -288,7 +289,7 @@ export function demoPreguntaRival(req: TurnoRequest): PreguntaRival {
     pregunta: `¿Es cierto que ${minus(sinPunto(deb))}?`,
     objetable: false,
     motivo: null,
-    explicacion: "Pregunta sugestiva y cerrada: admisible en contraexamen.",
+    explicacion: `Pregunta sugestiva y cerrada: admisible en ${V.contraexamen}.`,
     respuesta: azar(["Sí.", "Sí, es así.", "Sí, pero eso no cambia lo que vi."]),
     intencion: "Exponer una debilidad del testigo.",
     estadoTestigo: "incómodo",
@@ -303,7 +304,7 @@ export function demoAlegatoUsuario(req: TurnoRequest): AlegatoUsuario {
   const verificadas = citas.filter((c) => c.estado === "verificada").length;
   const nombresPrueba = [...req.caso.testigos.map((t) => t.nombre.split(" ").slice(-1)[0]), ...req.caso.prueba.map((p) => p.id)];
   const anclajes = nombresPrueba.filter((n) => texto.toLowerCase().includes(n.toLowerCase())).length;
-  const pide = /\b(solicito|solicitamos|pido|pedimos|requiero|condene|absuelva|haga lugar|rechace)\b/i.test(texto);
+  const pide = segun(/\b(solicito|solicitamos|pido|pedimos|requiero|condene|absuelva|haga lugar|rechace)\b/i, /\b(solicito|solicitamos|pido|pedimos|requiero|condene|absuelva|haga lugar|rechace|estime|desestime|declare)\b/i).test(texto);
   const paso = req.paso as Extract<TurnoRequest["paso"], { kind: "alegato" }>;
 
   let conv = 0;
@@ -403,7 +404,7 @@ export function demoEvaluacion(input: {
           const caida = caidas[0];
           const fragil = teoria.find((x) => x.estado === "fragil");
           const sinAlegar = teoria.find((x) => !x.alegada);
-          if (caida) return `La proposición ${caida.numero} se cayó: preparala con prueba que resista el contraexamen o reformulala sobre lo que sí podés probar.`;
+          if (caida) return `La proposición ${caida.numero} se cayó: preparala con prueba que resista el ${V.contraexamen} o reformulala sobre lo que sí podés probar.`;
           if (fragil) return `La proposición ${fragil.numero} quedó frágil: buscale un segundo respaldo (otro testigo o un documento) antes de alegarla.`;
           if (sinAlegar) return `En el cierre recorré cada proposición con la prueba que la sostuvo: la ${sinAlegar.numero} no apareció en tu alegato final.`;
           return "Repetí tu tema del caso en una frase al abrir y al cerrar.";
@@ -414,7 +415,7 @@ export function demoEvaluacion(input: {
   const dims: Evaluacion["dimensiones"] = [
     dimTeoria,
     { id: "directo", puntaje: p(4 - s("sugestivasEnDirecto") - s("compuestas") * 0.5), evidencia: cita(preguntas), mejora: "Empezá cada pregunta del directo con qué, cómo, cuándo o describa." },
-    { id: "contra", puntaje: p(4 - s("abiertasEnContra")), evidencia: cita(preguntas.slice(-1)), mejora: "En contraexamen, una afirmación por pregunta y pedí confirmación." },
+    { id: "contra", puntaje: p(4 - s("abiertasEnContra")), evidencia: cita(preguntas.slice(-1)), mejora: `En ${V.contraexamen}, una afirmación por pregunta y pedí confirmación.` },
     { id: "objeciones", puntaje: p(2 + s("objecionesAcertadas") * 1.2 - s("objecionesErradas") * 0.7 - s("objecionesPerdidas") * 0.5), evidencia: s("objecionesAcertadas") ? `${s("objecionesAcertadas")} objeciones admitidas.` : "No hubo objeciones acertadas.", mejora: "Escuchá cada pregunta de la contraparte pensando: ¿sugiere la respuesta?, ¿son dos preguntas?" },
     { id: "fundamentacion", puntaje: p(1 + s("citasVerificadas") * 0.8 - s("citasFueraDeBase") * 0.5), evidencia: cita(alegatos.slice(-1)), mejora: "Citá artículo y cuerpo legal, y explicá por qué se aplica al hecho probado." },
     { id: "persuasion", puntaje: p(2 + (largo > 120 ? 1 : 0) + (input.credibilidad > 70 ? 1 : 0) + (favor > 20 ? 1 : 0) - Math.min(2, s("muletillas") / 3) - s("alegatosExcedidos") * 0.5), evidencia: cita(alegatos.slice(-1)), mejora: s("muletillas") >= 3 ? "Reemplazá las muletillas por pausas: una pausa breve también persuade." : "Cerrá con un pedido concreto y breve." },
@@ -437,26 +438,49 @@ export function demoEvaluacion(input: {
   const f = FUEROS[input.caso.fuero];
   const juez = juezPorId(input.juezId);
   const penal = input.caso.fuero === "penal";
+  const jurado = ES_SV && penal && input.caso.tribunal === "jurado";
   const decision = penal
     ? resultado === "A"
       ? `condenar a ${input.caso.partes.B.nombre}`
       : `absolver a ${input.caso.partes.B.nombre}`
-    : resultado === "A"
-      ? "hacer lugar a la demanda"
-      : resultado === "B"
-        ? "rechazar la demanda"
-        : "hacer lugar parcialmente a la demanda";
+    : !ES_SV
+      ? resultado === "A"
+        ? "hacer lugar a la demanda"
+        : resultado === "B"
+          ? "rechazar la demanda"
+          : "hacer lugar parcialmente a la demanda"
+      : input.caso.fuero === "laboral"
+        ? resultado === "A"
+          ? `condenar a ${input.caso.partes.B.nombre} al pago de lo reclamado`
+          : resultado === "B"
+            ? `absolver a ${input.caso.partes.B.nombre}`
+            : `condenar a ${input.caso.partes.B.nombre} solo por lo acreditado`
+        : resultado === "A"
+          ? "estimar la demanda"
+          : resultado === "B"
+            ? "desestimar la demanda"
+            : "estimar parcialmente la demanda";
   const noProbadas = teoria?.filter((x) => x.estado !== "acreditada") ?? [];
   const hechos = teoria
     ? ` ${acreditadas.length ? `Se tiene por acreditado ${unir(acreditadas.map((x) => `que ${minus(sinPunto(x.texto))}`))}.` : `No se tiene por acreditado ninguno de los hechos que sostuvo la ${f.partes[input.parteUsuario].toLowerCase()}.`}${
         acreditadas.length && noProbadas.length ? ` En cambio, la prueba no alcanzó para tener por cierto ${noProbadas.map((x) => `que ${minus(sinPunto(x.texto))}`).join(" ni ")}.` : ""
       }`
     : "";
-  const sentencia = `${f.audiencia}, ${input.caso.caratula}. Oídas las partes y producida la prueba, ${conArticulo(juez.nombre)} resuelve ${decision}${decision.endsWith(".") ? "" : "."}${hechos} ${
-    resultado === "parcial"
-      ? "La prueba rendida no permitió formar convicción plena sobre todos los hechos controvertidos, por lo que la pretensión prospera solo en la medida de lo acreditado."
-      : `La valoración conjunta de la prueba, conforme las reglas de la sana crítica, favorece la posición de la ${f.partes[resultado].toLowerCase()}.`
-  } (Resolución generada en modo demostración.)`;
+  const encabezado = `${f.audiencia}, ${input.caso.caratula}.`;
+  // El jurado y el fallo penal solo existen en la edición de El Salvador.
+  const sentencia = jurado
+    ? `${encabezado} Concluida la deliberación, el presidente del jurado lee el veredicto: por mayoría de votos, el jurado declara a ${input.caso.partes.B.nombre} ${resultado === "A" ? "culpable" : "inocente"} del delito que se le imputa. El jurado decide por íntima convicción y no expresa sus razones; ${conArticulo(juez.nombre)} dictará la sentencia ${resultado === "A" ? "después de oír a las partes sobre la pena" : "absolutoria"}.${hechos ? ` Lectura docente de la prueba:${hechos}` : ""} (Resolución generada en modo demostración.)`
+    : ES_SV && penal
+      ? `${encabezado} En nombre de la República de El Salvador, ${conArticulo(juez.nombre)} pronuncia el fallo: ${decision}.${hechos} ${
+          resultado === "A"
+            ? "La valoración conjunta de la prueba, según las reglas de la sana crítica, permite tener por acreditada la acusación con la certeza que exige una condena."
+            : "La prueba no alcanzó la certeza necesaria para condenar: en caso de duda se resuelve lo más favorable al imputado (art. 7 CPP)."
+        } (Resolución generada en modo demostración.)`
+      : `${encabezado} Oídas las partes y producida la prueba, ${conArticulo(juez.nombre)} resuelve ${decision}${decision.endsWith(".") ? "" : "."}${hechos} ${
+          resultado === "parcial"
+            ? "La prueba rendida no permitió formar convicción plena sobre todos los hechos controvertidos, por lo que la pretensión prospera solo en la medida de lo acreditado."
+            : `La valoración conjunta de la prueba, ${segun("conforme", "según")} las reglas de la sana crítica, favorece la posición de la ${f.partes[resultado].toLowerCase()}.`
+        } (Resolución generada en modo demostración.)`;
 
   const patrones: PatronId[] = [];
   if (largo > 0 && !/\b(testig\w*|testimonio\w*|declar\w*|D\d|documentos?|pericias?|peritajes?|informes?)\b/i.test(alegatos.map((a) => a.texto).join(" "))) patrones.push("alegato_sin_prueba");
@@ -466,7 +490,7 @@ export function demoEvaluacion(input: {
   // En una escena solo se valoran las dimensiones que se ejercitaron.
   const relevantes = input.dimensionesEscena ? dims.filter((d) => input.dimensionesEscena!.includes(d.id)) : dims;
   const orden = [...relevantes].sort((a, b) => b.puntaje - a.puntaje);
-  const nombres: Record<Dimension, string> = { teoria: "teoría del caso", directo: "examen directo", contra: "contraexamen", objeciones: "objeciones", fundamentacion: "fundamentación jurídica", persuasion: "persuasión" };
+  const nombres: Record<Dimension, string> = { teoria: "teoría del caso", directo: V.examenDirecto, contra: V.contraexamen, objeciones: "objeciones", fundamentacion: "fundamentación jurídica", persuasion: "persuasión" };
   const dimension = (id: Dimension) => (id === "objeciones" ? "las objeciones" : `${["teoria", "fundamentacion", "persuasion"].includes(id) ? "la" : "el"} ${nombres[id]}`);
   orden.slice(0, 2).forEach((d, i) =>
     fortalezas.push(

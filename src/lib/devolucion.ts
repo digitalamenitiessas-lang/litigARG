@@ -1,4 +1,5 @@
 import type { FormaPregunta } from "./analisis";
+import { V } from "./edicion";
 import type { Calidad, EstadoTestigo, MotivoObjecion, Testigo } from "./types";
 
 /**
@@ -32,7 +33,7 @@ export function calidadPregunta(
       ? { calidad: "buena", porque: "Abierta: dejaste que el testigo relate." }
       : { calidad: "imprecisa", porque: "Abierta, pero la respuesta aportó poco al hecho controvertido." };
   }
-  if (forma === "abierta") return { calidad: "imprecisa", porque: "Abierta en contraexamen: el testigo pudo explayarse y reforzar su versión." };
+  if (forma === "abierta") return { calidad: "imprecisa", porque: `Abierta en ${V.contraexamen}: el testigo pudo explayarse y reforzar su versión.` };
   if (forma === "compuesta") return { calidad: "imprecisa", porque: "Compuesta: perdés control sobre qué responde." };
   if (efecto >= 5) return { calidad: "brillante", porque: "Cerrada y sobre una debilidad: el testigo tuvo que admitirla." };
   return efecto >= 1

@@ -1,4 +1,5 @@
 /** Personajes no jugables: rivales (contraparte) y jueces. */
+import { V, mayuscula, segun } from "./edicion";
 
 export interface Rival {
   id: string;
@@ -20,12 +21,12 @@ export interface Rival {
 export const RIVALES: Rival[] = [
   {
     id: "lemos",
-    nombre: "Dra. Sofía Lemos",
-    apodo: "La recién matriculada",
+    nombre: segun("Dra. Sofía Lemos", "Licda. Sofía Lemus"),
+    apodo: segun("La recién matriculada", "La recién autorizada"),
     elo: 800,
     nivel: 1,
     estilo:
-      "Primera audiencia de su carrera. Alegatos correctos pero genéricos, se olvida de anclar en la prueba, casi no objeta y suele hacer preguntas sugestivas en examen directo sin darse cuenta.",
+      `Primera audiencia de su carrera. Alegatos correctos pero genéricos, se olvida de anclar en la prueba, casi no objeta y suele hacer preguntas sugestivas en ${V.examenDirecto} sin darse cuenta.`,
     errores: 0.55,
     objeta: 0.15,
     aprende: false,
@@ -34,7 +35,7 @@ export const RIVALES: Rival[] = [
   },
   {
     id: "ibarra",
-    nombre: "Dr. Tomás Ibarra",
+    nombre: segun("Dr. Tomás Ibarra", "Lic. Tomás Ayala"),
     apodo: "El formalista",
     elo: 1000,
     nivel: 2,
@@ -48,12 +49,12 @@ export const RIVALES: Rival[] = [
   },
   {
     id: "zenarruza",
-    nombre: "Dra. Paula Zenarruza",
+    nombre: segun("Dra. Paula Zenarruza", "Licda. Paula Menjívar"),
     apodo: "La estratega",
     elo: 1200,
     nivel: 3,
     estilo:
-      "Paciente y metódica. Contraexamina con preguntas cortas y cerradas, explota cada contradicción entre declaraciones y la usa en el alegato final.",
+      `Paciente y metódica. ${mayuscula(V.contraexamina)} con preguntas cortas y cerradas, explota cada contradicción entre declaraciones y la usa en el alegato final.`,
     errores: 0.25,
     objeta: 0.4,
     aprende: true,
@@ -62,7 +63,7 @@ export const RIVALES: Rival[] = [
   },
   {
     id: "quiroga",
-    nombre: "Dr. Hernán Quiroga",
+    nombre: segun("Dr. Hernán Quiroga", "Lic. Hernán Quintanilla"),
     apodo: "El tiburón",
     elo: 1400,
     nivel: 4,
@@ -76,7 +77,7 @@ export const RIVALES: Rival[] = [
   },
   {
     id: "ocampo",
-    nombre: "Dra. Mercedes Ocampo",
+    nombre: segun("Dra. Mercedes Ocampo", "Dra. Mercedes Orellana"),
     apodo: "La catedrática",
     elo: 1600,
     nivel: 5,
@@ -90,7 +91,7 @@ export const RIVALES: Rival[] = [
   },
   {
     id: "lascano",
-    nombre: "Dr. Ignacio Lascano",
+    nombre: segun("Dr. Ignacio Lascano", "Lic. Ignacio Castaneda"),
     apodo: "El invicto",
     elo: 1850,
     nivel: 6,
@@ -116,7 +117,7 @@ export interface Juez {
 export const JUECES: Juez[] = [
   {
     id: "albarracin",
-    nombre: "Dra. Inés Albarracín",
+    nombre: segun("Dra. Inés Albarracín", "Jueza Inés Alvarenga"),
     perfil: "Paciente y didáctica",
     temperamento:
       "Paciente y didáctica. Explica brevemente el fundamento de cada resolución y da margen a las partes para reformular. Valora la claridad.",
@@ -124,7 +125,7 @@ export const JUECES: Juez[] = [
   },
   {
     id: "villafane",
-    nombre: "Dr. Ernesto Villafañe",
+    nombre: segun("Dr. Ernesto Villafañe", "Juez Ernesto Villalta"),
     perfil: "Formalista y estricto",
     temperamento:
       "Formalista y estricto. Resuelve las objeciones en pocas palabras, corta las divagaciones y llama la atención a quien se aparta de las reglas de litigación.",
@@ -132,7 +133,7 @@ export const JUECES: Juez[] = [
   },
   {
     id: "cainzo",
-    nombre: "Dra. Laura Cainzo",
+    nombre: segun("Dra. Laura Cainzo", "Jueza Laura Cañas"),
     perfil: "Pragmática",
     temperamento:
       "Pragmática y ejecutiva. Pide concreción, valora la prueba por encima de la retórica y se impacienta con los alegatos largos sin anclaje probatorio.",
@@ -145,7 +146,7 @@ export const juezPorId = (id: string) => JUECES.find((j) => j.id === id) ?? JUEC
 
 export function iniciales(nombre: string): string {
   return nombre
-    .replace(/^(Dra?\.|Cabo)\s+/i, "")
+    .replace(segun(/^(Dra?\.|Cabo)\s+/i, /^(Dra?\.|Licda?\.|Jueza?|Cabo|Agente)\s+/i), "")
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)

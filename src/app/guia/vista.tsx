@@ -6,6 +6,7 @@ import { Encabezado, Solapa, cx } from "@/components/ui";
 import { FUEROS } from "@/lib/casos";
 import { motivoProcede } from "@/lib/catalogo";
 import { useCatalogo } from "@/lib/catedra";
+import { ES_SV, V, segun } from "@/lib/edicion";
 import { EJEMPLOS_OBJECION, fundamentoObjecion } from "@/lib/fundamentos";
 import { DIMENSIONES, DIMENSIONES_LISTA } from "@/lib/gamificacion";
 import { GLOSARIO } from "@/lib/glosario";
@@ -55,7 +56,9 @@ export default function Guia() {
             <p className="mt-1 text-[14px] leading-relaxed text-niebla">
               Se objeta antes de que el testigo responda y con un motivo concreto; si no se objeta a tiempo, se pierde la oportunidad. El tribunal resuelve en el acto y, si admite la objeción,
               pide reformular la pregunta.
-              {fuero === "penal" && " En el juicio penal de Tucumán, la objeción se plantea indicando el motivo y contra lo resuelto procede reposición (arts. 285 y 273 CPP Tucumán)."}
+              {ES_SV
+                ? " Contra lo resuelto procede revocatoria."
+                : fuero === "penal" && " En el juicio penal de Tucumán, la objeción se plantea indicando el motivo y contra lo resuelto procede reposición (arts. 285 y 273 CPP Tucumán)."}
             </p>
           </div>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Fundamento según la materia">
@@ -91,17 +94,17 @@ export default function Guia() {
                     {!motivo.activo
                       ? "No se usa en este curso"
                       : enDirecto && enContra
-                        ? "Procede en el examen directo y en el contraexamen"
+                        ? segun("Procede en el examen directo y en el contraexamen", "Procede en el directo y en el contrainterrogatorio")
                         : enDirecto
-                          ? "Procede solo en el examen directo"
-                          : "Procede solo en el contraexamen"}
+                          ? `Procede solo en el ${V.examenDirecto}`
+                          : `Procede solo en el ${V.contraexamen}`}
                   </p>
                 </div>
                 <p className="mt-1.5 text-[14px] leading-relaxed">{motivo.definicion}</p>
 
                 <dl className="mt-4 flex flex-col gap-2 text-[14px]">
                   <div className="rounded-lg border-l-2 border-sello bg-sello/[0.06] px-3 py-2">
-                    <dt className="text-[11.5px] font-semibold text-sello-claro">Objetable {ej.examen === "directo" ? "en el examen directo" : "en el contraexamen"}</dt>
+                    <dt className="text-[11.5px] font-semibold text-sello-claro">Objetable {ej.examen === "directo" ? segun("en el examen directo", "en el directo") : `en el ${V.contraexamen}`}</dt>
                     <dd className="mt-0.5">«{ej.objetable}»</dd>
                   </div>
                   <div className="rounded-lg border-l-2 border-ruda bg-ruda/[0.06] px-3 py-2">
@@ -124,20 +127,24 @@ export default function Guia() {
             );
           })}
         </div>
-        <p className="mt-4 text-[12px] text-niebla">
-          Las normas son síntesis pedagógicas. Antes de citarlas fuera del simulador, conviene verificar el texto en{" "}
-          {fuero === "penal" ? (
-            <>
-              el{" "}
-              <a href="https://www.justucuman.gov.ar/leyes-decretos" target="_blank" rel="noreferrer" className="text-celeste underline-offset-2 hover:underline">
-                sitio del Poder Judicial de Tucumán
-              </a>
-              . En lo penal, la guía sigue el Código Procesal Penal de Tucumán (Ley 8.933).
-            </>
-          ) : (
-            "InfoLEG o SAIJ."
-          )}
-        </p>
+        {ES_SV ? (
+          <p className="mt-4 text-[12px] text-niebla">Las normas son síntesis pedagógicas. Antes de citarlas fuera del simulador, conviene verificar el texto oficial publicado por la Asamblea Legislativa.</p>
+        ) : (
+          <p className="mt-4 text-[12px] text-niebla">
+            Las normas son síntesis pedagógicas. Antes de citarlas fuera del simulador, conviene verificar el texto en{" "}
+            {fuero === "penal" ? (
+              <>
+                el{" "}
+                <a href="https://www.justucuman.gov.ar/leyes-decretos" target="_blank" rel="noreferrer" className="text-celeste underline-offset-2 hover:underline">
+                  sitio del Poder Judicial de Tucumán
+                </a>
+                . En lo penal, la guía sigue el Código Procesal Penal de Tucumán (Ley 8.933).
+              </>
+            ) : (
+              "InfoLEG o SAIJ."
+            )}
+          </p>
+        )}
       </section>
 
       <section id="rubrica" className="scroll-mt-20">

@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { motivoProcede } from "@/lib/catalogo";
 import { useCatalogo } from "@/lib/catedra";
+import { V } from "@/lib/edicion";
 import type { MotivoObjecion } from "@/lib/types";
 import { cx } from "../ui";
 
@@ -148,7 +149,7 @@ export function VentanaObjecion({
             ))}
           </div>
           <div className="mt-2 flex items-center justify-between gap-3">
-            {tipoExamen === "contra" && !motivoProcede(cat, "sugestiva", "contra") ? <p className="text-xs text-niebla">En contraexamen las sugestivas están permitidas.</p> : <span />}
+            {tipoExamen === "contra" && !motivoProcede(cat, "sugestiva", "contra") ? <p className="text-xs text-niebla">En {V.contraexamen} las sugestivas están permitidas.</p> : <span />}
             <button onClick={() => setEligiendo(false)} className="text-xs text-niebla hover:text-papel">
               Volver
             </button>

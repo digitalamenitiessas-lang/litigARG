@@ -14,6 +14,7 @@ import { dimensionMasDebil, patronesActivos } from "@/lib/adaptativo";
 import { FUEROS } from "@/lib/casos";
 import { casoDe } from "@/lib/catalogo";
 import { useCatalogo } from "@/lib/catedra";
+import { ES_SV } from "@/lib/edicion";
 import { institucion } from "@/lib/institucion";
 import { DIMENSIONES, PATRONES } from "@/lib/gamificacion";
 import { dimensionesDePaso, escenasDisponibles, nombreEscena, nuevaSesion, pasoCompleto } from "@/lib/motor";
@@ -22,7 +23,7 @@ import { resumenOral } from "@/lib/oratoria";
 import { nivelDe } from "@/lib/rubrica";
 import { citaCorta, fundamentoObjecion } from "@/lib/fundamentos";
 import { DRILL_DE } from "@/lib/drills";
-import { MOTIVOS, construirPasos } from "@/lib/procedimiento";
+import { MOTIVOS, construirPasos, nombreResolucion, tribunalDe } from "@/lib/procedimiento";
 import { useStore } from "@/lib/store";
 import { estadoTeoria } from "@/lib/teoria";
 import type { Caso, EntradaActa, MotivoObjecion, Sesion } from "@/lib/types";
@@ -85,7 +86,7 @@ function InformeCliente() {
   const secciones = (
     [
       [true, "devolucion", ev ? "Devolución" : "Siguiente paso"],
-      [ev, "sentencia", resumen.fuero === "penal" ? "Veredicto" : escena ? "Del tribunal" : "Sentencia"],
+      [ev, "sentencia", ES_SV ? (escena ? "Del tribunal" : nombreResolucion(caso, resumen.fuero)) : resumen.fuero === "penal" ? "Veredicto" : escena ? "Del tribunal" : "Sentencia"],
       [sesion && caso && hayMomentos, "momentos", "Momentos clave"],
       [sesion && caso && !escena, "teoria", "Tu teoría del caso"],
       [ev, "rubrica", "Rúbrica"],
@@ -235,11 +236,11 @@ function InformeCliente() {
           <SentenciaPapel
             id="sentencia"
             fuero={resumen.fuero}
-            rotulo={escena ? "Devolución del tribunal" : resumen.fuero === "penal" ? "Veredicto" : "Sentencia"}
+            rotulo={escena ? "Devolución del tribunal" : ES_SV ? nombreResolucion(caso, resumen.fuero) : resumen.fuero === "penal" ? "Veredicto" : "Sentencia"}
             caratula={resumen.caratula}
             texto={ev.sentencia.texto}
             sello={titular}
-            firma={juez ? { nombre: juez.nombre, cargo: resumen.fuero === "penal" ? "Tribunal de juicio" : "Juzgado" } : null}
+            firma={juez ? { nombre: juez.nombre, cargo: ES_SV ? tribunalDe(caso ?? { fuero: resumen.fuero }) : resumen.fuero === "penal" ? "Tribunal de juicio" : "Juzgado" } : null}
           />
         )}
       </div>

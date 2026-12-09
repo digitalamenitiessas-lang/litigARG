@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { institucion } from "@/lib/institucion";
+import { NOMBRE_PRODUCTO } from "@/lib/producto";
 import { RUTA_BASE, ruta } from "@/lib/ruta";
 
 /** Para instalar el simulador en el celular ("Agregar a la pantalla de inicio"), con el escudo de la institución. */
@@ -9,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
   const carpeta = institucion && ruta(`/instituciones/${institucion.id}`);
   return {
     id: inicio,
-    name: institucion ? `LitigARG · ${institucion.sigla}` : "LitigARG",
-    short_name: "LitigARG",
+    name: institucion ? `${NOMBRE_PRODUCTO} · ${institucion.sigla}` : NOMBRE_PRODUCTO,
+    short_name: NOMBRE_PRODUCTO,
     description: "Simulador de litigación oral: audiencias laborales, civiles y penales contra rivales que se adaptan a cada estudiante.",
     lang: institucion?.idioma ?? "es-AR",
     start_url: inicio,

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { BarraProgreso, Boton, Panel, cx } from "@/components/ui";
 import { FORMAS, RELAMPAGO, itemsNorma, mezclar } from "@/lib/drills";
+import { V, mayuscula } from "@/lib/edicion";
 import { useSonido } from "@/lib/hooks";
 import { MOTIVOS, MOTIVOS_LISTA } from "@/lib/procedimiento";
 import { useStore } from "@/lib/store";
@@ -33,7 +34,7 @@ function armar(): Item[] {
     .slice(0, 4)
     .map<Item>((it) => ({
       area: "objeciones",
-      contexto: it.contexto === "directo" ? "Examen directo" : "Contraexamen",
+      contexto: mayuscula(it.contexto === "directo" ? V.examenDirecto : V.contraexamen),
       enunciado: it.pregunta,
       opciones: [{ id: "ninguna", texto: "Sin objeción" }, ...MOTIVOS_LISTA.map((m) => ({ id: m, texto: MOTIVOS[m].nombre }))],
       correcta: it.correcta ?? "ninguna",

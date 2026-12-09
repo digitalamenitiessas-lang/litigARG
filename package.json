@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:sv": "NEXT_PUBLIC_EDICION=sv NEXT_PUBLIC_SUPABASE_URL= NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY= next dev --port 3211",
     "build": "next build",
+    "build:sv": "NEXT_PUBLIC_EDICION=sv next build",
     "start": "next start",
     "lint": "eslint"
   },

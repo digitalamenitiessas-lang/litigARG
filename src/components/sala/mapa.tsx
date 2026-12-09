@@ -4,6 +4,7 @@ import { Check, FileText, Minus, Pencil, UserRound } from "lucide-react";
 import { motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { useCatalogo } from "@/lib/catedra";
+import { V } from "@/lib/edicion";
 import { etiquetaNorma } from "@/lib/normas";
 import { NOMBRE_ESTADO, apellido, rotuloMovimiento, type EstadoProp } from "@/lib/teoria";
 import type { Caso, EstadoProposicion, FuenteProp } from "@/lib/types";
@@ -157,9 +158,9 @@ export function Mapa({
                         {" · "}
                         {x.f.debilidad !== undefined && x.estado === "pendiente" ? `si admite que ${x.f.dato}` : x.f.dato}
                         {x.estado === "pendiente" && !x.f.documento && (
-                          <span className="block text-[11.5px]">{x.f.debilidad !== undefined ? "en su contraexamen" : "falta que lo declare"}</span>
+                          <span className="block text-[11.5px]">{x.f.debilidad !== undefined ? `en su ${V.contraexamen}` : "falta que lo declare"}</span>
                         )}
-                        {x.estado === "impugnada" && <span className="block text-[11.5px] text-fragil-texto">impugnado en el contraexamen</span>}
+                        {x.estado === "impugnada" && <span className="block text-[11.5px] text-fragil-texto">impugnado en el {V.contraexamen}</span>}
                         {x.estado === "producida" && <span className="sr-only"> (ya surgió en la audiencia)</span>}
                       </span>
                     </li>

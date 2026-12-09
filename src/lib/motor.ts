@@ -1,5 +1,6 @@
 import { uid } from "./analisis";
 import { FUEROS } from "./casos";
+import { ES_SV, V, mayuscula, segun } from "./edicion";
 import { juezPorId, rivalPorId } from "./npcs";
 import { construirPasos, describirPaso, nombreParte } from "./procedimiento";
 import type { Caso, Dimension, EntradaActa, Hablante, Medidores, Modo, Parte, Paso, Plan, Sesion } from "./types";
@@ -76,10 +77,10 @@ export function nombreHablante(caso: Caso, sesion: Sesion, parte: Parte, nombreU
 
 /* ---------------- Textos fijos del tribunal ---------------- */
 
-/** "Dra. Sofía Lemos" -> "la Dra. Sofía Lemos"; "Dr. ..." -> "el Dr. ...". */
+/** "Dra. Sofía Lemos" -> "la Dra. Sofía Lemos"; "Dr. ..." -> "el Dr. ...". En El Salvador también "Licda.", "Lic.", "Jueza" y "Juez". */
 export function conArticulo(nombre: string): string {
-  if (/^Dra\./.test(nombre)) return `la ${nombre}`;
-  if (/^Dr\./.test(nombre)) return `el ${nombre}`;
+  if (segun(/^Dra\./, /^(Dra\.|Licda\.|Jueza )/).test(nombre)) return `la ${nombre}`;
+  if (segun(/^Dr\./, /^(Dr\.|Lic\.|Juez )/).test(nombre)) return `el ${nombre}`;
   return nombre;
 }
 
@@ -94,8 +95,9 @@ export function textoApertura(caso: Caso, sesion: Sesion, nombreUsuario: string)
   const usuario = `la ${nombreParte(caso, sesion.parte).toLowerCase()}, a cargo de ${nombreUsuario}`;
   const contraparte = `la ${nombreParte(caso, otra(sesion.parte)).toLowerCase()}, a cargo ${conArticulo(rival.nombre).replace(/^el /, "del ").replace(/^(?!del )/, "de ")}`;
   const quienes = sesion.parte === "A" ? `${usuario}, y ${contraparte}` : `${contraparte}, y ${usuario}`;
-  const inicio = caso.fuero === "penal" ? `al ${f.audiencia.toLowerCase()}` : `a la ${f.audiencia.toLowerCase()}`;
-  const base = `Siendo las ${hh} horas, se da inicio ${inicio} en los autos ${caso.caratula}. Se encuentran presentes ${quienes}.`;
+  const articulo = ES_SV ? ("femenino" in f && f.femenino ? "a la" : "al") : caso.fuero === "penal" ? "al" : "a la";
+  const inicio = `${articulo} ${f.audiencia.toLowerCase()}`;
+  const base = `Siendo las ${hh} horas, se da inicio ${inicio} en ${segun("los autos", "el expediente")} ${caso.caratula}. Se encuentran presentes ${quienes}.`;
   if (juez.id === "villafane") return `${base} Les recuerdo a las partes que este tribunal no tolera digresiones. Comenzamos.`;
   if (juez.id === "cainzo") return `${base} Vamos a lo concreto: tienen la palabra para sus alegatos iniciales.`;
   return `${base} Antes de comenzar, les pido claridad y respeto por las reglas de litigación. Si algo no queda claro, lo vamos a ir resolviendo. Comenzamos con los alegatos iniciales.`;
@@ -105,13 +107,18 @@ export function textoLlamadoTestigo(caso: Caso, paso: Extract<Paso, { kind: "exa
   const t = caso.testigos.find((x) => x.id === paso.testigoId)!;
   const quien = `la ${nombreParte(caso, paso.examinador).toLowerCase()}`;
   if (paso.tipo === "contra")
-    return `Le recuerdo a ${t.nombre} que sigue bajo juramento. Tiene la palabra ${quien} para el contraexamen.`;
-  return `Se llama a declarar a ${t.nombre}. ¿Jura o promete decir la verdad? — "Sí, lo juro." Tiene la palabra ${quien} para el examen directo.`;
+    return `Le recuerdo a ${t.nombre} que sigue bajo juramento. Tiene la palabra ${quien} para el ${V.contraexamen}.`;
+  return `Se llama a declarar a ${t.nombre}. ¿Jura o promete decir la verdad? — "Sí, lo juro." Tiene la palabra ${quien} para el ${V.examenDirecto}.`;
 }
 
 export function textoUltimaPalabra(caso: Caso): string {
-  if (caso.id === "acosta-robo") return "Yo no fui, Señoría. Esa noche estaba volviendo del cumpleaños de un amigo. Nada más.";
-  if (caso.id === "carrizo-lesiones") return "Lamento lo que pasó. Yo solo me quise defender. Nada más, Señoría.";
+  if (!ES_SV) {
+    if (caso.id === "acosta-robo") return "Yo no fui, Señoría. Esa noche estaba volviendo del cumpleaños de un amigo. Nada más.";
+    if (caso.id === "carrizo-lesiones") return "Lamento lo que pasó. Yo solo me quise defender. Nada más, Señoría.";
+  } else {
+    if (caso.id === "mejia-robo") return "Yo no fui, Su Señoría. Esa noche venía del cumpleaños de un amigo. Es todo.";
+    if (caso.id === "cornejo-lesiones") return "Lamento lo que pasó. Yo solo me quise defender. Es todo lo que tengo que decir.";
+  }
   return "No tengo nada más que agregar, Señoría.";
 }
 
@@ -158,8 +165,8 @@ export function nombreEscena(caso: Caso, p: Paso, parte: Parte): string {
   if (p.kind === "alegato") return p.momento === "apertura" ? "Tu alegato de apertura" : "Tu alegato final";
   if (p.kind === "examen") {
     const t = caso.testigos.find((x) => x.id === p.testigoId);
-    if (p.examinador === parte) return `${p.tipo === "directo" ? "Examen directo" : "Contraexamen"} de ${t?.nombre}`;
-    return `Objetar el ${p.tipo === "directo" ? "examen directo" : "contraexamen"} de ${t?.nombre}`;
+    if (p.examinador === parte) return `${mayuscula(p.tipo === "directo" ? V.examenDirecto : V.contraexamen)} de ${t?.nombre}`;
+    return `Objetar el ${p.tipo === "directo" ? V.examenDirecto : V.contraexamen} de ${t?.nombre}`;
   }
   return describirPaso(caso, p);
 }

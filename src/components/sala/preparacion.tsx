@@ -7,9 +7,10 @@ import { useEffect, useRef, useState } from "react";
 import { rivalRecomendado, rivalesDesbloqueados } from "@/lib/adaptativo";
 import { formaPregunta } from "@/lib/analisis";
 import { FUEROS } from "@/lib/casos";
+import { ES_SV, V, mayuscula } from "@/lib/edicion";
 import { escenasDisponibles, nuevaSesion } from "@/lib/motor";
 import { useCatalogo } from "@/lib/catedra";
-import { construirPasos, describirPaso, etapas } from "@/lib/procedimiento";
+import { construirPasos, describirPaso, etapas, notaProcesal } from "@/lib/procedimiento";
 import { useStore } from "@/lib/store";
 import { estadoTeoria } from "@/lib/teoria";
 import type { Caso, Modo, Parte, Plan } from "@/lib/types";
@@ -125,6 +126,7 @@ export function Preparacion({ caso, rivalSugerido, escenaSugerida }: { caso: Cas
                 })}
               </ol>
             )}
+            {ES_SV && <p className="mt-3 max-w-[62ch] text-xs leading-relaxed text-niebla">{notaProcesal(caso)}</p>}
           </section>
         </div>
 
@@ -344,7 +346,7 @@ export function Preparacion({ caso, rivalSugerido, escenaSugerida }: { caso: Cas
                   {aInterrogar.map((t) => (
                     <EditorPreguntas
                       key={t.id}
-                      titulo={`${t.ofrecidoPor === parte ? "Examen directo" : "Contraexamen"} de ${t.nombre}`}
+                      titulo={`${mayuscula(t.ofrecidoPor === parte ? V.examenDirecto : V.contraexamen)} de ${t.nombre}`}
                       tipo={t.ofrecidoPor === parte ? "directo" : "contra"}
                       preguntas={plan.preguntas[t.id] ?? []}
                       onCambiar={(ps) => setPlan({ ...plan, preguntas: { ...plan.preguntas, [t.id]: ps } })}
@@ -465,7 +467,7 @@ function EditorPreguntas({
     forma && tipo === "directo" && (forma === "sugestiva" || forma === "compuesta")
       ? `Parece ${forma}: en el directo te la pueden objetar.`
       : forma && tipo === "contra" && forma === "abierta"
-        ? "Abierta: en contraexamen conviene cerrada."
+        ? `Abierta: en ${V.contraexamen} conviene cerrada.`
         : null;
   return (
     <div>

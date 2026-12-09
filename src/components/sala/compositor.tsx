@@ -3,6 +3,7 @@
 import { ChevronDown, Keyboard, Mic, MicOff, Send, Timer } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { extraerCitas, formaPregunta } from "@/lib/analisis";
+import { V } from "@/lib/edicion";
 import { dictadoDisponible, iniciarDictado } from "@/lib/efectos";
 import { contarPalabras, duracionEstimada, mmss, muletillas } from "@/lib/oratoria";
 import type { Caso } from "@/lib/types";
@@ -125,7 +126,7 @@ export function Compositor({
     forma && tipoExamen === "directo" && (forma === "sugestiva" || forma === "compuesta")
       ? `Parece ${forma}: en el directo te la pueden objetar.`
       : forma && tipoExamen === "contra" && forma === "abierta"
-        ? "Pregunta abierta en contraexamen: el testigo puede explayarse."
+        ? `Pregunta abierta en ${V.contraexamen}: el testigo puede explayarse.`
         : forma === "compuesta"
           ? "Parece compuesta: una idea por pregunta."
           : null;
@@ -142,7 +143,7 @@ export function Compositor({
       <div className="mx-auto max-w-[46rem]">
         <p className={cx("mb-2 flex items-center gap-2 text-[12px] font-semibold text-celeste", compacto && "sr-only")}>
           <span className="size-1.5 animate-latido rounded-full bg-celeste" aria-hidden />
-          {tipo === "alegato" ? (momento === "cierre" ? "Tu alegato final" : "Tu alegato de apertura") : tipoExamen === "directo" ? "Tu turno: examen directo" : "Tu turno: contraexamen"}
+          {tipo === "alegato" ? (momento === "cierre" ? "Tu alegato final" : "Tu alegato de apertura") : tipoExamen === "directo" ? `Tu turno: ${V.examenDirecto}` : `Tu turno: ${V.contraexamen}`}
         </p>
         {tipo === "alegato" && (guiado || (proposiciones?.length ?? 0) > 0) && (
           <>

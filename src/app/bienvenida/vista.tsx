@@ -7,7 +7,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Logo, Membrete } from "@/components/shell";
 import { Boton, Sello, Solapa, cx } from "@/components/ui";
+import { V, segun } from "@/lib/edicion";
 import { institucion } from "@/lib/institucion";
+import { JURISDICCION } from "@/lib/producto";
 import { useStore, type NivelInicial } from "@/lib/store";
 import { cuentasDisponibles } from "@/lib/supabase";
 import type { Fuero } from "@/lib/types";
@@ -20,9 +22,9 @@ const NIVELES: { id: NivelInicial; titulo: string; detalle: string }[] = [
 ];
 
 const FUEROS: { id: Fuero; titulo: string; detalle: string }[] = [
-  { id: "laboral", titulo: "Laboral", detalle: "Despidos, registración, justa causa." },
+  { id: "laboral", titulo: "Laboral", detalle: segun("Despidos, registración, justa causa.", "Despidos, salario real, causas de terminación.") },
   { id: "civil", titulo: "Civil", detalle: "Daños, tránsito, consumo." },
-  { id: "penal", titulo: "Penal", detalle: "Juicio oral: identificación, legítima defensa." },
+  { id: "penal", titulo: "Penal", detalle: segun("Juicio oral: identificación, legítima defensa.", "Vista pública y jurado: identificación, legítima defensa.") },
 ];
 
 export default function Bienvenida() {
@@ -62,7 +64,7 @@ export default function Bienvenida() {
         <div className="mt-auto max-w-xl">
           <h1 className="titular text-[64px] xl:text-[76px]">Litigá antes de litigar.</h1>
           <p className="mt-6 max-w-md text-[17px] leading-relaxed text-niebla">
-            Audiencias orales del derecho argentino contra abogados simulados que estudian cómo preguntás, cómo objetás y cómo alegás. Cada audiencia te deja una devolución concreta y un rival un poco más difícil.
+            Audiencias orales del {JURISDICCION.derecho} contra abogados simulados que estudian cómo preguntás, cómo objetás y cómo alegás. Cada audiencia te deja una devolución concreta y un rival un poco más difícil.
           </p>
         </div>
         <ActaMuestra />
@@ -167,7 +169,7 @@ export default function Bienvenida() {
 
             {paso === 2 && (
               <motion.div key="p2" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
-                <h2 className="titular text-[34px]">¿Qué fueros querés practicar?</h2>
+                <h2 className="titular text-[34px]">¿Qué {V.fueros} querés practicar?</h2>
                 <p className="mt-2 text-niebla">Vamos a priorizar estos casos en tus recomendaciones.</p>
                 <div className="mt-8 flex flex-col gap-2.5">
                   {FUEROS.map((f) => {

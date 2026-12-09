@@ -1,5 +1,6 @@
 import type { Caso, MotivoObjecion, Parte, Paso } from "./types";
 import { FUEROS } from "./casos";
+import { ES_SV, V, mayuscula, segun } from "./edicion";
 
 /**
  * Máquina de estados de la audiencia. El orden de las etapas lo fija el
@@ -39,14 +40,41 @@ export function etapaDe(paso: Paso): Etapa {
   }
 }
 
+/** Nombre de la decisión final. Argentina: veredicto en penal, sentencia en el resto. El Salvador: fallo del Tribunal de Sentencia, veredicto del jurado o sentencia. */
+export function nombreResolucion(caso: Pick<Caso, "fuero" | "tribunal"> | undefined, fuero?: Caso["fuero"]): string {
+  if ((caso?.fuero ?? fuero) !== "penal") return "Sentencia";
+  if (!ES_SV) return "Veredicto";
+  return caso?.tribunal === "jurado" ? "Veredicto" : "Fallo";
+}
+
+/** Tribunal que conoce del caso, como se lo nombra en El Salvador. En Argentina la interfaz no lo muestra: devuelve "". */
+export function tribunalDe(caso: Pick<Caso, "fuero" | "tribunal">): string {
+  if (!ES_SV) return "";
+  if (caso.fuero === "laboral") return "Juzgado de lo Laboral";
+  if (caso.fuero === "civil") return "Juzgado de lo Civil y Mercantil";
+  return caso.tribunal === "jurado" ? "Tribunal del Jurado" : "Tribunal de Sentencia";
+}
+
+/** Qué adapta la simulación respecto del procedimiento salvadoreño vigente. Se muestra al preparar el caso y se le informa a la IA. En Argentina devuelve "". */
+export function notaProcesal(caso: Pick<Caso, "fuero" | "tribunal">): string {
+  if (!ES_SV) return "";
+  if (caso.fuero === "laboral")
+    return "Adaptación didáctica: en el proceso laboral salvadoreño el juez conduce el interrogatorio de los testigos y cada parte puede hacer hasta tres preguntas por punto (art. 410 CT). Esta audiencia usa el interrogatorio directo y el contrainterrogatorio del CPCM, con alegatos orales, para entrenar la litigación.";
+  if (caso.fuero === "civil")
+    return "La audiencia probatoria empieza con la lectura de lo fijado en la audiencia preparatoria; el CPCM no regula un alegato inicial (art. 402 CPCM). La simulación lo incluye como práctica didáctica.";
+  return caso.tribunal === "jurado"
+    ? "Tribunal del jurado: cinco jurados deciden por íntima convicción, sin expresar sus razones (arts. 52 y 412 CPP). Preside un juez de sentencia."
+    : "Tribunal de sentencia unipersonal: un juez dirige la vista pública y pronuncia el fallo (arts. 53 y 396 CPP).";
+}
+
 export function etapas(caso: Caso): { id: Etapa; nombre: string }[] {
   const penal = caso.fuero === "penal";
   return [
-    { id: "apertura", nombre: penal ? "Apertura del debate" : "Apertura" },
-    { id: "alegatos", nombre: penal ? "Alegatos de apertura" : "Alegatos iniciales" },
-    { id: "prueba", nombre: penal ? "Producción de prueba" : "Prueba testimonial" },
-    { id: "cierre", nombre: penal ? "Alegatos de clausura" : "Alegatos finales" },
-    { id: "resolucion", nombre: penal ? "Veredicto" : "Sentencia" },
+    { id: "apertura", nombre: penal ? segun("Apertura del debate", "Apertura de la vista pública") : "Apertura" },
+    { id: "alegatos", nombre: penal && !ES_SV ? "Alegatos de apertura" : "Alegatos iniciales" },
+    { id: "prueba", nombre: penal ? segun("Producción de prueba", "Recepción de prueba") : "Prueba testimonial" },
+    { id: "cierre", nombre: penal && !ES_SV ? "Alegatos de clausura" : "Alegatos finales" },
+    { id: "resolucion", nombre: nombreResolucion(caso) },
   ];
 }
 
@@ -79,13 +107,13 @@ export function describirPaso(caso: Caso, paso: Paso): string {
     }
     case "examen": {
       const t = caso.testigos.find((x) => x.id === paso.testigoId);
-      const tipo = paso.tipo === "directo" ? "Examen directo" : "Contraexamen";
+      const tipo = mayuscula(paso.tipo === "directo" ? V.examenDirecto : V.contraexamen);
       return `${tipo} de ${t?.nombre ?? "testigo"} · ${nombreParte(caso, paso.examinador)}`;
     }
     case "ultima_palabra":
       return "Última palabra del imputado";
     case "veredicto":
-      return caso.fuero === "penal" ? "Veredicto" : "Sentencia";
+      return ES_SV && caso.tribunal === "jurado" ? "Veredicto del jurado" : nombreResolucion(caso);
   }
 }
 
@@ -107,18 +135,20 @@ export function guiaPaso(caso: Caso, paso: Paso, parteUsuario: Parte): string {
       const directo = paso.tipo === "directo";
       if (propio)
         return directo
-          ? "Examen directo de tu testigo: usá preguntas abiertas (qué, cómo, cuándo, dónde, describa). Las preguntas sugestivas están vedadas y la contraparte puede objetarlas."
-          : "Contraexamen: preguntas cerradas y cortas, una idea por pregunta, sobre puntos que debiliten al testigo. No le pidas que explique: controlalo.";
+          ? `${mayuscula(V.examenDirecto)} de tu testigo: usá preguntas abiertas (qué, cómo, cuándo, dónde, describa). Las preguntas sugestivas están vedadas y la contraparte puede objetarlas.`
+          : `${mayuscula(V.contraexamen)}: preguntas cerradas y cortas, una idea por pregunta, sobre puntos que debiliten al testigo. No le pidas que explique: controlalo.`;
       return directo
         ? "La contraparte examina a su testigo. Si hace una pregunta sugestiva o indebida, objetá antes de que el testigo conteste."
-        : "La contraparte contraexamina a tu testigo. Las sugestivas están permitidas en contraexamen, pero no las capciosas, compuestas u hostigantes.";
+        : `La contraparte ${V.contraexamina} a tu testigo. Las sugestivas están permitidas en ${V.contraexamen}, pero no las capciosas, compuestas u hostigantes.`;
     }
     case "ultima_palabra":
-      return "Antes del veredicto, el imputado puede decir unas palabras finales.";
+      return segun("Antes del veredicto, el imputado puede decir unas palabras finales.", "Antes de cerrar el debate, el juez le pregunta al imputado si tiene algo más que decir (art. 391 CPP).");
     case "veredicto":
-      return caso.fuero === "penal"
-        ? "El tribunal delibera y dicta su veredicto."
-        : "El tribunal dicta sentencia.";
+      if (caso.fuero !== "penal") return "El tribunal dicta sentencia.";
+      if (!ES_SV) return "El tribunal delibera y dicta su veredicto.";
+      return caso.tribunal === "jurado"
+        ? "El jurado delibera en secreto y decide por íntima convicción. Su presidente lee el veredicto: culpable o inocente, con al menos tres votos de cinco (art. 412 CPP)."
+        : "El juez delibera y pronuncia el fallo de forma oral; la sentencia escrita se entrega después (art. 396 CPP).";
   }
 }
 
@@ -128,7 +158,10 @@ export const PREGUNTAS_RIVAL = { directo: 4, contra: 3 } as const;
 export const MOTIVOS: Record<MotivoObjecion, { nombre: string; definicion: string }> = {
   sugestiva: {
     nombre: "Sugestiva",
-    definicion: "La pregunta sugiere la respuesta. Vedada en examen directo; admitida en contraexamen.",
+    definicion: segun(
+      "La pregunta sugiere la respuesta. Vedada en examen directo; admitida en contraexamen.",
+      "La pregunta sugiere la respuesta. Prohibida en el interrogatorio directo, salvo con un testigo hostil; admitida en el contrainterrogatorio.",
+    ),
   },
   capciosa: {
     nombre: "Capciosa",

@@ -3,6 +3,7 @@
 import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { useCatalogo, useCatedra } from "@/lib/catedra";
+import { V } from "@/lib/edicion";
 import { TIEMPO_ALEGATO } from "@/lib/oratoria";
 import { LIMITE_PREGUNTAS, MOTIVOS, PREGUNTAS_RIVAL } from "@/lib/procedimiento";
 import type { MotivoObjecion } from "@/lib/types";
@@ -100,10 +101,10 @@ export function Tecnicas() {
           onRestablecer={() => actualizar((a) => void ((a.tecnicas.preguntas = { ...LIMITE_PREGUNTAS }), (a.tecnicas.preguntasRival = { ...PREGUNTAS_RIVAL })))}
         >
           <div className="flex flex-col gap-3">
-            <Contador etiqueta="Estudiante en examen directo" valor={cat.limites.preguntas.directo} base={LIMITE_PREGUNTAS.directo} min={2} max={15} onCambiar={(v) => actualizar((a) => void (a.tecnicas.preguntas.directo = v))} />
-            <Contador etiqueta="Estudiante en contraexamen" valor={cat.limites.preguntas.contra} base={LIMITE_PREGUNTAS.contra} min={2} max={15} onCambiar={(v) => actualizar((a) => void (a.tecnicas.preguntas.contra = v))} />
-            <Contador etiqueta="Contraparte en examen directo" valor={cat.limites.preguntasRival.directo} base={PREGUNTAS_RIVAL.directo} min={1} max={10} onCambiar={(v) => actualizar((a) => void (a.tecnicas.preguntasRival.directo = v))} />
-            <Contador etiqueta="Contraparte en contraexamen" valor={cat.limites.preguntasRival.contra} base={PREGUNTAS_RIVAL.contra} min={1} max={10} onCambiar={(v) => actualizar((a) => void (a.tecnicas.preguntasRival.contra = v))} />
+            <Contador etiqueta={`Estudiante en ${V.examenDirecto}`} valor={cat.limites.preguntas.directo} base={LIMITE_PREGUNTAS.directo} min={2} max={15} onCambiar={(v) => actualizar((a) => void (a.tecnicas.preguntas.directo = v))} />
+            <Contador etiqueta={`Estudiante en ${V.contraexamen}`} valor={cat.limites.preguntas.contra} base={LIMITE_PREGUNTAS.contra} min={2} max={15} onCambiar={(v) => actualizar((a) => void (a.tecnicas.preguntas.contra = v))} />
+            <Contador etiqueta={`Contraparte en ${V.examenDirecto}`} valor={cat.limites.preguntasRival.directo} base={PREGUNTAS_RIVAL.directo} min={1} max={10} onCambiar={(v) => actualizar((a) => void (a.tecnicas.preguntasRival.directo = v))} />
+            <Contador etiqueta={`Contraparte en ${V.contraexamen}`} valor={cat.limites.preguntasRival.contra} base={PREGUNTAS_RIVAL.contra} min={1} max={10} onCambiar={(v) => actualizar((a) => void (a.tecnicas.preguntasRival.contra = v))} />
           </div>
         </Bloque>
 

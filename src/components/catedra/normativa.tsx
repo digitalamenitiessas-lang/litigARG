@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { NormaCatedra } from "@/lib/catalogo";
 import { FUEROS } from "@/lib/casos";
 import { useCatalogo, useCatedra } from "@/lib/catedra";
+import { segun } from "@/lib/edicion";
 import { NORMAS, etiquetaNorma, normaIdDe } from "@/lib/normas";
 import type { Fuero, Norma } from "@/lib/types";
 import { Boton, Chip, Solapa, cx } from "../ui";
@@ -139,7 +140,13 @@ export function Normativa() {
       </Bloque>
 
       {cat.cuerposExtra.length > 0 && (
-        <Bloque titulo="Cuerpos normativos de la cátedra" bajada="Se reconocen al citar: «art. 361 CPP Tucumán» o «art. 361 de la Ley 8933».">
+        <Bloque
+          titulo="Cuerpos normativos de la cátedra"
+          bajada={segun(
+            "Se reconocen al citar: «art. 361 CPP Tucumán» o «art. 361 de la Ley 8933».",
+            "Se reconocen al citar: «art. 9 LEIV» o «art. 9 de la Ley Especial Integral para una Vida Libre de Violencia para las Mujeres».",
+          )}
+        >
           <ul className="flex flex-wrap gap-2">
             {cat.cuerposExtra.map((c) => (
               <li key={c.sigla}>
@@ -239,15 +246,21 @@ function NuevaNorma({ onListo }: { onListo: () => void }) {
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[9rem_minmax(0,1fr)_9rem]">
           <label className="flex flex-col gap-1 text-[12.5px] text-niebla">
             Sigla
-            <input value={sigla} onChange={(e) => setSigla(e.target.value)} placeholder="CPP Tucumán" maxLength={40} className={CAMPO} />
+            <input value={sigla} onChange={(e) => setSigla(e.target.value)} placeholder={segun("CPP Tucumán", "LEIV")} maxLength={40} className={CAMPO} />
           </label>
           <label className="flex flex-col gap-1 text-[12.5px] text-niebla">
             Nombre
-            <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Código Procesal Penal de Tucumán" maxLength={160} className={CAMPO} />
+            <input
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              placeholder={segun("Código Procesal Penal de Tucumán", "Ley Especial Integral para una Vida Libre de Violencia para las Mujeres")}
+              maxLength={160}
+              className={CAMPO}
+            />
           </label>
           <label className="flex flex-col gap-1 text-[12.5px] text-niebla">
             Ley
-            <input value={ley} onChange={(e) => setLey(e.target.value)} placeholder="Ley 8933" maxLength={80} className={CAMPO} />
+            <input value={ley} onChange={(e) => setLey(e.target.value)} placeholder={segun("Ley 8933", "Decreto Legislativo 520")} maxLength={80} className={CAMPO} />
           </label>
         </div>
       )}
@@ -260,7 +273,7 @@ function NuevaNorma({ onListo }: { onListo: () => void }) {
         <textarea value={sintesis} onChange={(e) => setSintesis(e.target.value)} rows={3} maxLength={2000} className={cx(CAMPO, "resize-y")} />
       </label>
       <div className="flex flex-col gap-1.5">
-        <p className="text-[12.5px] text-niebla">Rige en los casos del fuero</p>
+        <p className="text-[12.5px] text-niebla">{segun("Rige en los casos del fuero", "Rige en los casos de la materia")}</p>
         <div className="flex flex-wrap gap-2">
           {FUEROS_LISTA.map((f) => (
             <button

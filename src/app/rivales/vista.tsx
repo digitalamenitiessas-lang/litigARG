@@ -3,6 +3,7 @@
 import { Brain, Check, Lock } from "lucide-react";
 import { BarraProgreso, BotonLink, Chip, Encabezado, Retrato, cx } from "@/components/ui";
 import { casoRecomendado, rivalesDesbloqueados } from "@/lib/adaptativo";
+import { segun } from "@/lib/edicion";
 import { eloEsperado } from "@/lib/gamificacion";
 import { useCatalogo } from "@/lib/catedra";
 import { useStore } from "@/lib/store";
@@ -23,7 +24,7 @@ export default function Rivales() {
     <div className="flex flex-col gap-8">
       <Encabezado
         titulo="El circuito"
-        bajada="Seis litigantes simulados, de la recién matriculada al invicto. Cada victoria desbloquea al siguiente. Desde la tercera, la contraparte estudia tus audiencias anteriores y ataca tus hábitos."
+        bajada={`Seis litigantes simulados, de la recién ${segun("matriculada", "autorizada")} al invicto. Cada victoria desbloquea al siguiente. Desde la tercera, la contraparte estudia tus audiencias anteriores y ataca tus hábitos.`}
         accion={
           <div className="text-right">
             <p className="text-[12px] text-niebla">Tu puntaje de litigante</p>

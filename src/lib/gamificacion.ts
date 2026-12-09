@@ -1,4 +1,5 @@
 import type { Dimension, Fuero, PatronId, ResumenSesion } from "./types";
+import { V, mayuscula, segun } from "./edicion";
 
 /* ---------------- Niveles y rangos ---------------- */
 
@@ -50,12 +51,12 @@ export const DIMENSIONES: Record<Dimension, { nombre: string; corto: string; des
     descripcion: "Una historia coherente que une hechos, prueba y derecho, sostenida de principio a fin.",
   },
   directo: {
-    nombre: "Examen directo",
+    nombre: mayuscula(V.examenDirecto),
     corto: "Directo",
     descripcion: "Preguntas abiertas que dejan al testigo relatar lo que sabe, sin sugerir respuestas.",
   },
   contra: {
-    nombre: "Contraexamen",
+    nombre: mayuscula(V.contraexamen),
     corto: "Contra",
     descripcion: "Preguntas cerradas y cortas que controlan al testigo y exponen sus debilidades.",
   },
@@ -82,14 +83,14 @@ export const DIMENSIONES_LISTA = Object.keys(DIMENSIONES) as Dimension[];
 
 export const PATRONES: Record<PatronId, { texto: string; instruccionRival: string; consejo: string; dimension: Dimension }> = {
   sugestivas_en_directo: {
-    texto: "Hacés preguntas sugestivas en el examen directo.",
-    instruccionRival: "Objetá con firmeza cada pregunta sugestiva que haga en examen directo.",
+    texto: `Hacés preguntas sugestivas en el ${V.examenDirecto}.`,
+    instruccionRival: `Objetá con firmeza cada pregunta sugestiva que haga en ${V.examenDirecto}.`,
     consejo: "Empezá las preguntas del directo con qué, cómo, cuándo, dónde o 'describa'.",
     dimension: "directo",
   },
   no_objeta: {
     texto: "Dejás pasar preguntas indebidas sin objetar.",
-    instruccionRival: "Arriesgá alguna pregunta sugestiva o capciosa en tu examen directo: probablemente no te objete.",
+    instruccionRival: `Arriesgá alguna pregunta sugestiva o capciosa en tu ${V.examenDirecto}: probablemente no te objete.`,
     consejo: "Practicá Objeción relámpago: entrená el reflejo de detectar sugestivas y capciosas.",
     dimension: "objeciones",
   },
@@ -100,9 +101,9 @@ export const PATRONES: Record<PatronId, { texto: string; instruccionRival: strin
     dimension: "objeciones",
   },
   contra_abierto: {
-    texto: "En el contraexamen hacés preguntas abiertas y perdés el control del testigo.",
-    instruccionRival: "Preparale a tu testigo respuestas extensas: si en contraexamen le preguntan abierto, que aproveche para reforzar su versión.",
-    consejo: "En contraexamen, afirmá y pedí confirmación: '¿Usted estaba a diez metros, correcto?'.",
+    texto: `En el ${V.contraexamen} hacés preguntas abiertas y perdés el control del testigo.`,
+    instruccionRival: `Preparale a tu testigo respuestas extensas: si en ${V.contraexamen} le preguntan abierto, que aproveche para reforzar su versión.`,
+    consejo: `En ${V.contraexamen}, afirmá y pedí confirmación: '¿Usted estaba a diez metros, correcto?'.`,
     dimension: "contra",
   },
   preguntas_compuestas: {
@@ -137,7 +138,7 @@ export const PATRONES: Record<PatronId, { texto: string; instruccionRival: strin
   },
   pierde_control_testigo: {
     texto: "Perdés el control del testigo cuando se pone hostil.",
-    instruccionRival: "Que tus testigos se extiendan y discutan cuando los contraexamina.",
+    instruccionRival: `Que tus testigos se extiendan y discutan cuando los ${V.contraexamina}.`,
     consejo: "Si el testigo se va por las ramas, repetí la pregunta cerrada sin discutir.",
     dimension: "contra",
   },
@@ -156,15 +157,15 @@ export const LOGROS: Logro[] = [
   { id: "primera_audiencia", nombre: "Primera audiencia", descripcion: "Completaste tu primera audiencia." },
   { id: "primera_victoria", nombre: "Primera victoria", descripcion: "Obtuviste un fallo favorable." },
   { id: "ojo_de_halcon", nombre: "Ojo de halcón", descripcion: "Tres objeciones acertadas en una misma audiencia." },
-  { id: "examen_limpio", nombre: "Examen limpio", descripcion: "Un examen directo de al menos tres preguntas sin sugestivas." },
+  { id: "examen_limpio", nombre: "Examen limpio", descripcion: `Un ${V.examenDirecto} de al menos tres preguntas sin sugestivas.` },
   { id: "cita_precisa", nombre: "Cita precisa", descripcion: "Diez citas normativas verificadas en total." },
   { id: "credibilidad_intacta", nombre: "Credibilidad intacta", descripcion: "Terminaste una audiencia con credibilidad de 85 o más." },
   { id: "matagigantes", nombre: "Matagigantes", descripcion: "Le ganaste a un rival con 200 puntos más que vos." },
-  { id: "tres_fueros", nombre: "Tres fueros", descripcion: "Litigaste en los fueros laboral, civil y penal." },
+  { id: "tres_fueros", nombre: `Tres ${V.fueros}`, descripcion: segun("Litigaste en los fueros laboral, civil y penal.", "Litigaste en materia laboral, civil y penal.") },
   { id: "constancia", nombre: "Constancia", descripcion: "Tres días seguidos de práctica." },
   { id: "disciplina", nombre: "Disciplina", descripcion: "Siete días seguidos de práctica." },
   { id: "reflejos", nombre: "Reflejos", descripcion: "80% o más en una ronda de Objeción relámpago." },
-  { id: "invicto_vencido", nombre: "Fin del invicto", descripcion: "Le ganaste al Dr. Lascano." },
+  { id: "invicto_vencido", nombre: "Fin del invicto", descripcion: segun("Le ganaste al Dr. Lascano.", "Le ganaste al Lic. Castaneda.") },
 ];
 
 export const logroPorId = (id: string) => LOGROS.find((l) => l.id === id);

@@ -13,6 +13,7 @@ import {
   type Patrones,
 } from "./adaptativo";
 import { CASOS } from "./casos";
+import { segun } from "./edicion";
 import { dimensionesDePaso, nombreEscena } from "./motor";
 import { resumenTeoria } from "./teoria";
 import { construirPasos } from "./procedimiento";
@@ -366,7 +367,8 @@ export const useStore = create<Estado>()(
       };
     },
     {
-      name: "litigarg",
+      // Cada edición guarda aparte en el navegador: LitigARG en "litigarg" y LitigaSV en "litigarg-sv".
+      name: segun("litigarg", "litigarg-sv"),
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => {

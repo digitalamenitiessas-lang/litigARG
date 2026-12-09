@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { patronesActivos } from "@/lib/adaptativo";
 import { extraerCitas, formaPregunta, uid } from "@/lib/analisis";
 import { estadoInicial } from "@/lib/devolucion";
+import { V, mayuscula, segun } from "@/lib/edicion";
 import { callar, hablar } from "@/lib/efectos";
 import { XP } from "@/lib/gamificacion";
 import { useSonido, useZonaVisible } from "@/lib/hooks";
@@ -395,8 +396,8 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
         : !cat.motivos[motivo].activo
           ? `En este curso no se objeta por ${nombreMotivo}.`
           : motivo === "sugestiva"
-            ? `En ${tipo === "contra" ? "contraexamen" : "examen directo"} las preguntas sugestivas están permitidas.`
-            : `En ${tipo === "contra" ? "contraexamen" : "examen directo"} no procede la objeción por ${nombreMotivo}.`;
+            ? `En ${tipo === "contra" ? V.contraexamen : V.examenDirecto} las preguntas sugestivas están permitidas.`
+            : `En ${tipo === "contra" ? V.contraexamen : V.examenDirecto} no procede la objeción por ${nombreMotivo}.`;
       if (desde === "ventana") {
         decir(
           entrada(idx, s.parte, perfil.nombre, `Objeción, Señoría: la pregunta es ${nombreMotivo}.`, "objecion", {
@@ -850,7 +851,7 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
 
   const tituloPaso =
     paso?.kind === "examen" && testigo
-      ? `${paso.tipo === "directo" ? "Examen directo" : "Contraexamen"} de ${testigo.nombre}`
+      ? `${mayuscula(paso.tipo === "directo" ? V.examenDirecto : V.contraexamen)} de ${testigo.nombre}`
       : paso
         ? describirPaso(caso, paso).replace(/ · .*$/, "")
         : "";
@@ -865,7 +866,7 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
           <p className="flex min-w-0 items-center gap-2 font-maquina text-[12px] text-niebla">
             <Solapa fuero={caso.fuero} />
             <span className="truncate">
-              Fuero {FUEROS[caso.fuero].nombre.toLowerCase()}
+              {mayuscula(V.fuero)} {FUEROS[caso.fuero].nombre.toLowerCase()}
               {/* Con las etapas a la vista, la actual no se repite acá. */}
               <span className={cx(listaEtapas.length > 0 && !zona.bajo && "lg:hidden")}> · {nombreEtapa}</span>
             </span>
@@ -929,7 +930,7 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
           <span className="mt-0.5 text-[10px] leading-none text-niebla md:hidden" aria-hidden>
             convicción
           </span>
-          <span className="hidden text-[12.5px] text-niebla md:inline">{c > 0 ? "a tu favor" : c < 0 ? "en contra" : "pareja"}</span>
+          <span className="hidden text-[12.5px] text-niebla md:inline">{c > 0 ? "a tu favor" : c < 0 ? "en contra" : segun("pareja", "neutral")}</span>
           <Flotantes flotantes={flotantes} />
         </div>
         <div className="flex items-center">

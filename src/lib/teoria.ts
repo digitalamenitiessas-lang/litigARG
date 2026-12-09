@@ -6,6 +6,7 @@
  * no se guarda aparte: se recalcula recorriendo el acta, así una recarga no lo altera.
  */
 import { extraerCitas, normalizar, similitud } from "./analisis";
+import { V, mayuscula } from "./edicion";
 import { construirPasos } from "./procedimiento";
 import { PROPOSICIONES } from "./proposiciones";
 import type { Caso, EntradaActa, EstadoProposicion, FuenteProp, Parte, Paso, Plan, Proposicion, RiesgoProp, Testigo, Toque } from "./types";
@@ -420,7 +421,7 @@ export interface Objetivo {
 
 /**
  * Lo que la persona necesita obtener del testigo que examina, y lo que ya consiguió: en el directo, los hechos
- * de su ficha que sostienen proposiciones propias; en el contraexamen, las debilidades que sostienen las propias
+ * de su ficha que sostienen proposiciones propias; en el contraexamen o contrainterrogatorio, las debilidades que sostienen las propias
  * o debilitan las de la contraparte.
  */
 export function objetivosDelExamen(caso: Caso, parte: Parte, paso: Examen, mapa: EstadoProp[], acta: EntradaActa[]): Objetivo[] {
@@ -470,18 +471,18 @@ export function loQueViene(caso: Caso, parte: Parte, pasos: Paso[], idx: number,
   if (sig.examinador !== parte) {
     if (sig.tipo === "contra") {
       const expuestas = mapa.filter((e) => e.p.riesgos.some((r) => r.testigo === t.id));
-      if (!expuestas.length) return `Contraexamen de ${nombreRival} a ${quien}: atento a las preguntas indebidas.`;
+      if (!expuestas.length) return `${mayuscula(V.contraexamen)} de ${nombreRival} a ${quien}: atento a las preguntas indebidas.`;
       const r = expuestas[0].p.riesgos.find((x) => x.testigo === t.id)!;
-      return `Contraexamen de ${nombreRival} a ${quien}: va a atacar la proposición ${expuestas.map((e) => e.numero).join(" y la ")} (${r.dato}).`;
+      return `${mayuscula(V.contraexamen)} de ${nombreRival} a ${quien}: va a atacar la proposición ${expuestas.map((e) => e.numero).join(" y la ")} (${r.dato}).`;
     }
     return `${nombreRival} interroga a ${quien}: lo que declare puede contradecir tu teoría. Objetá lo indebido.`;
   }
   const sirven = mapa.filter((e) => e.fuentes.some((x) => x.f.testigo === t.id && x.estado === "pendiente"));
   if (sig.tipo === "directo")
-    return sirven.length ? `Tu examen directo de ${quien}: de su relato depende la proposición ${sirven.map((e) => e.numero).join(" y la ")}.` : `Tu examen directo de ${quien}.`;
+    return sirven.length ? `Tu ${V.examenDirecto} de ${quien}: de su relato depende la proposición ${sirven.map((e) => e.numero).join(" y la ")}.` : `Tu ${V.examenDirecto} de ${quien}.`;
   return sirven.length
-    ? `Tu contraexamen de ${quien}: sus debilidades sirven a la proposición ${sirven.map((e) => e.numero).join(" y la ")}.`
-    : `Tu contraexamen de ${quien}: preguntas cerradas sobre sus debilidades.`;
+    ? `Tu ${V.contraexamen} de ${quien}: sus debilidades sirven a la proposición ${sirven.map((e) => e.numero).join(" y la ")}.`
+    : `Tu ${V.contraexamen} de ${quien}: preguntas cerradas sobre sus debilidades.`;
 }
 
 /** Resumen para el historial y la cátedra. */

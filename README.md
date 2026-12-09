@@ -14,6 +14,43 @@ Sin `ANTHROPIC_API_KEY` la app funciona con un **motor de demostración** determ
 
 > El proyecto vive en `~/Proyectos/LitigARG` y el Escritorio tiene un acceso directo. No conviene moverlo a una carpeta sincronizada con iCloud: los miles de archivos de `node_modules` bloquean a Node mientras iCloud los procesa.
 
+## Ediciones: LitigARG y LitigaSV
+
+Un solo código para dos países. La edición se elige al compilar con `NEXT_PUBLIC_EDICION` (ver `src/lib/edicion.ts`):
+
+| Edición | Valor | Dirección | Guarda en el navegador |
+| --- | --- | --- | --- |
+| **LitigARG** (Argentina) | `ar` o vacío | raíz del dominio | `litigarg` |
+| **LitigaSV** (El Salvador, demostración para la UEES) | `sv` | `/sv` (`litigarg.marcorossi.com.ar/sv`) | `litigarg-sv` |
+
+```bash
+npm run dev       # LitigARG en localhost:3000 (o el puerto que se indique)
+npm run dev:sv    # LitigaSV en localhost:3211/sv, sin cuentas (modo local, como en la VPS)
+npm run build:sv  # compila LitigaSV en .next-sv
+scripts/subir-vps.sh sv   # publica LitigaSV en la VPS (necesita .env.vps)
+```
+
+- **Lo común** (sala, motor, evaluación, informe, cátedra, cuentas) vive en `src/lib`, `src/app` y `src/components`. Una mejora ahí llega a las dos ediciones.
+- **El contenido de cada país** (casos, normas, proposiciones, jurisprudencia, fundamentos de las objeciones, glosario y comisión de ejemplo) vive en `src/ediciones/ar/` y `src/ediciones/sv/`; los archivos del mismo nombre en `src/lib` eligen el de la edición compilada.
+- **El vocabulario procesal** que cambia ("examen directo" o "interrogatorio directo", "contraexamen" o "contrainterrogatorio", "fuero" o "materia") sale de `V` en `src/lib/edicion.ts`; los casos sueltos usan `segun("texto LitigARG", "texto LitigaSV")`.
+- LitigaSV lleva siempre la identidad de la UEES (`NEXT_PUBLIC_INSTITUCION`, por defecto `uees` en esa edición) y la imagen para compartir de `public/og/litigasv.png`.
+
+### Qué se adaptó para El Salvador
+
+- **Casos.** Seis casos ficticios ambientados en El Salvador: dos laborales (Código de Trabajo), dos civiles (Código Civil, CPCM, LPC, Ley de Transporte Terrestre, LPEAT y Ley de Reparación por Daño Moral) y dos penales (Código Penal y CPP; uno ante Tribunal de Sentencia y otro ante Tribunal del Jurado).
+- **Base normativa** (`src/ediciones/sv/normas.ts`): síntesis de artículos cotejados con los textos consolidados que publica la Asamblea Legislativa.
+- **Citas** (`src/lib/analisis.ts`): reconoce el estilo salvadoreño ("art. 212 Pn.", "art. 209 Pr. Pn.", "art. 11 Cn.", "art. 50 causal 3.ª CT", "art. 36 lit. d LPEAT").
+- **Procedimiento** (`src/lib/procedimiento.ts`): vista pública, veredicto del jurado o fallo en penal; audiencia probatoria en civil. Cada caso muestra una nota con lo que la simulación adapta del procedimiento real.
+- **Jurisprudencia** (`src/ediciones/sv/jurisprudencia.ts`): cuatro resoluciones de la Corte Suprema que llegan como "sin verificar" hasta que la cátedra las coteje.
+- **Lenguaje.** Registro forense salvadoreño en los personajes (usted, "Su Señoría", licenciado o licenciada) y vocabulario local en los casos.
+
+### Pendiente de validar con docentes de la UEES
+
+- El proceso laboral salvadoreño no tiene interrogatorio directo ni contrainterrogatorio de testigos (art. 410 CT): la audiencia laboral es una adaptación didáctica.
+- Competencia del caso de tránsito: la LPEAT la atribuye a los Juzgados de Tránsito; el caso se ambienta en un Juzgado de lo Civil y Mercantil.
+- El formato de las referencias de expediente y el tratamiento en audiencia no se pudieron confirmar con fuentes oficiales.
+- El Reglamento General de Tránsito no se cita porque su texto oficial no se pudo verificar.
+
 ## Qué lo diferencia
 
 - **Procedimiento en código, no en el modelo.** `src/lib/procedimiento.ts` arma las etapas de cada fuero (laboral y civil: vista de causa; penal: juicio oral). La IA solo actúa dentro de cada paso.
@@ -40,8 +77,8 @@ Sin `ANTHROPIC_API_KEY` la app funciona con un **motor de demostración** determ
 
 | Ruta | Contenido |
 | --- | --- |
-| `src/lib/casos.ts` | Seis casos curados (2 laborales, 2 civiles, 2 penales). Sumar un caso es agregar un objeto. |
-| `src/lib/normas.ts` | Base normativa con síntesis pedagógicas (LCT, CCyCN, Ley 24.449, Ley 24.240, CP, CN, CADH, CPCCN, CPPN). |
+| `src/ediciones/<edición>/casos.ts` | Seis casos curados por país (2 laborales, 2 civiles, 2 penales). Sumar un caso es agregar un objeto. |
+| `src/ediciones/<edición>/normas.ts` | Base normativa con síntesis pedagógicas (LitigARG: LCT, CCyCN, Ley 24.449, Ley 24.240, CP, CN, CADH, CPCCN, CPPN; LitigaSV: CT, CC, CPCM, LPC, CP, CPP, Cn. y leyes especiales). |
 | `src/lib/procedimiento.ts` | Máquina de estados de la audiencia y motivos de objeción. |
 | `src/lib/npcs.ts` | Rivales y jueces. |
 | `src/lib/adaptativo.ts` | Perfil de habilidades, patrones, emparejamiento de rivales, recomendaciones y misiones. |
