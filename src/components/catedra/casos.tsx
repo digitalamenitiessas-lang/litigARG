@@ -84,7 +84,10 @@ export function CasosCatedra() {
 
 export function Indicaciones() {
   const ajustes = useCatedra((s) => s.ajustes);
+  const cursoId = useCatedra((s) => s.cursoDocente?.id ?? "local");
   const actualizar = useCatedra((s) => s.actualizar);
+  const npc = ajustes?.indicaciones.npc ?? "";
+  const evaluador = ajustes?.indicaciones.evaluador ?? "";
   return (
     <div className="flex flex-col gap-10">
       <Bloque
@@ -92,8 +95,13 @@ export function Indicaciones() {
         bajada="Lo leen el tribunal, la contraparte y los testigos antes de cada audiencia, y también el generador de casos. Sirven para fijar el procedimiento local o el foco de la cursada. No pueden hacer que un testigo invente hechos ni que el tribunal deje de ser imparcial."
       >
         <textarea
-          defaultValue={ajustes?.indicaciones.npc ?? ""}
-          onBlur={(e) => actualizar((a) => void (a.indicaciones.npc = e.target.value))}
+          // Se rearma al cambiar de curso o si el texto cambia por otra vía (otro dispositivo): no arrastra texto viejo.
+          key={`${cursoId}:${npc}`}
+          defaultValue={npc}
+          onBlur={(e) => {
+            const v = e.target.value;
+            if (v !== npc) actualizar((a) => void (a.indicaciones.npc = v));
+          }}
           rows={6}
           maxLength={3000}
           placeholder={segun(
@@ -109,8 +117,12 @@ export function Indicaciones() {
         bajada="Criterios que el evaluador suma a la rúbrica al corregir cada audiencia."
       >
         <textarea
-          defaultValue={ajustes?.indicaciones.evaluador ?? ""}
-          onBlur={(e) => actualizar((a) => void (a.indicaciones.evaluador = e.target.value))}
+          key={`${cursoId}:${evaluador}`}
+          defaultValue={evaluador}
+          onBlur={(e) => {
+            const v = e.target.value;
+            if (v !== evaluador) actualizar((a) => void (a.indicaciones.evaluador = v));
+          }}
           rows={5}
           maxLength={3000}
           placeholder={"Ejemplo:\nEn esta unidad valorá especialmente que el alegato de cierre cite jurisprudencia del expediente y la conecte con la prueba producida."}

@@ -63,20 +63,53 @@ export function Acta({
   caso?: Caso;
 }) {
   const caja = useRef<HTMLDivElement>(null);
+  const contenido = useRef<HTMLDivElement>(null);
   const montada = useRef(false);
+  const ultimoVisto = useRef<string | undefined>(undefined);
+  /** La persona está leyendo el final del acta: el acta la acompaña. Si sube a releer, no se la mueve hasta que llegue algo nuevo. */
+  const siguiendo = useRef(true);
   const visibles = entradas.filter((e) => e.hablante !== "mentor");
   const ultimo = visibles[visibles.length - 1]?.id;
+
+  // Las entradas aparecen animadas y crecen después de agregarse; también cambia el alto de la caja cuando cambia el compositor.
+  // Mientras se sigue el final, cada cambio de tamaño vuelve a bajar. Subir con la rueda, el dedo o el teclado deja de seguir.
+  useEffect(() => {
+    const el = caja.current;
+    const interior = contenido.current;
+    if (!el || !interior) return;
+    let previo = el.scrollTop;
+    const alDesplazar = () => {
+      if (el.scrollHeight - el.scrollTop - el.clientHeight < 80) siguiendo.current = true;
+      else if (el.scrollTop < previo) siguiendo.current = false;
+      previo = el.scrollTop;
+    };
+    const observador = new ResizeObserver(() => {
+      if (siguiendo.current) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    });
+    el.addEventListener("scroll", alDesplazar, { passive: true });
+    observador.observe(el);
+    observador.observe(interior);
+    return () => {
+      el.removeEventListener("scroll", alDesplazar);
+      observador.disconnect();
+    };
+  }, []);
+
   // Al entrar (o al recargar) el acta abre en lo último; después acompaña cada intervención nueva.
+  // El pie cambia con cada tecla: eso solo baja si la persona ya seguía el final, no si subió a releer.
   useEffect(() => {
     const el = caja.current;
     if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior: montada.current ? "smooth" : "auto" });
+    const nueva = ultimo !== ultimoVisto.current;
+    ultimoVisto.current = ultimo;
+    if (nueva) siguiendo.current = true;
+    if (!montada.current || siguiendo.current) el.scrollTo({ top: el.scrollHeight, behavior: montada.current ? "smooth" : "auto" });
     montada.current = true;
   }, [ultimo, pie]);
 
   return (
     <div ref={caja} className="barra-fina relative h-full overflow-y-auto px-4 py-5 sm:px-6" aria-live="polite">
-      <div className="mx-auto flex max-w-[46rem] flex-col gap-4">
+      <div ref={contenido} className="mx-auto flex max-w-[46rem] flex-col gap-4">
         {visibles.map((e) => (
           <Linea key={e.id} e={e} parteUsuario={parteUsuario} nueva={nuevas.has(e.id)} modo={modo} caso={caso} />
         ))}

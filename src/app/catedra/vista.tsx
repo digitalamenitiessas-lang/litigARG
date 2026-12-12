@@ -119,6 +119,7 @@ function AbrirCatedra() {
 function Panel() {
   const cat = useCatalogo();
   const ajustes = useCatedra((s) => s.ajustes)!;
+  const cursoId = useCatedra((s) => s.cursoDocente?.id ?? "local");
   const actualizar = useCatedra((s) => s.actualizar);
   const desactivar = useCatedra((s) => s.desactivar);
   const [seccion, setSeccion] = useState<Seccion>("estudiantes");
@@ -143,8 +144,13 @@ function Panel() {
         <label className="flex max-w-md flex-col gap-1 text-[12.5px] text-niebla">
           Curso
           <input
+            // Se rearma al cambiar de curso o si el nombre cambia por otra vía (otro dispositivo): no arrastra texto viejo.
+            key={`${cursoId}:${ajustes.curso}`}
             defaultValue={ajustes.curso}
-            onBlur={(e) => actualizar((a) => void (a.curso = e.target.value.trim() || a.curso))}
+            onBlur={(e) => {
+              const v = e.target.value.trim();
+              if (v && v !== ajustes.curso) actualizar((a) => void (a.curso = v));
+            }}
             maxLength={120}
             className={cx(CAMPO, "text-[15px] font-semibold text-papel")}
           />

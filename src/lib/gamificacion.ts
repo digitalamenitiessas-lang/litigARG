@@ -172,18 +172,27 @@ export const logroPorId = (id: string) => LOGROS.find((l) => l.id === id);
 
 /* ---------------- Racha ---------------- */
 
+const dia = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
 export function hoy(): string {
+  return dia(new Date());
+}
+
+function ayer(): string {
   const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  d.setDate(d.getDate() - 1);
+  return dia(d);
 }
 
 export function actualizarRacha(racha: { dias: number; ultima: string | null }): { dias: number; ultima: string } {
   const h = hoy();
   if (racha.ultima === h) return { dias: racha.dias, ultima: h };
-  const ayer = new Date();
-  ayer.setDate(ayer.getDate() - 1);
-  const a = `${ayer.getFullYear()}-${String(ayer.getMonth() + 1).padStart(2, "0")}-${String(ayer.getDate()).padStart(2, "0")}`;
-  return { dias: racha.ultima === a ? racha.dias + 1 : 1, ultima: h };
+  return { dias: racha.ultima === ayer() ? racha.dias + 1 : 1, ultima: h };
+}
+
+/** Días de racha que siguen en pie: si la última práctica no fue hoy ni ayer, la racha se cortó. */
+export function rachaVigente(racha: { dias: number; ultima: string | null }): number {
+  return racha.ultima === hoy() || racha.ultima === ayer() ? racha.dias : 0;
 }
 
 export function fuerosLitigados(historial: ResumenSesion[]): Set<Fuero> {

@@ -11,7 +11,7 @@ import { FUEROS } from "@/lib/casos";
 import { casoDe, rivalDe } from "@/lib/catalogo";
 import { useCatalogo } from "@/lib/catedra";
 import { DRILL_DE } from "@/lib/drills";
-import { DIMENSIONES, PATRONES, nivelDe, rangoDe } from "@/lib/gamificacion";
+import { DIMENSIONES, PATRONES, nivelDe, rachaVigente, rangoDe } from "@/lib/gamificacion";
 import { escenasDisponibles, nuevaSesion, pasosDeSesion } from "@/lib/motor";
 import { describirPaso } from "@/lib/procedimiento";
 import { useStore } from "@/lib/store";
@@ -37,7 +37,7 @@ export default function Despacho() {
   const perfil = useStore((s) => s.perfil)!;
   const xp = useStore((s) => s.xp);
   const elo = useStore((s) => s.elo);
-  const racha = useStore((s) => s.racha);
+  const racha = rachaVigente(useStore((s) => s.racha));
   const habilidades = useStore((s) => s.habilidades);
   const historial = useStore((s) => s.historial);
   const vencidos = useStore((s) => s.vencidos);
@@ -108,9 +108,9 @@ export default function Despacho() {
             <BarraProgreso valor={n.progreso * 100} color="var(--color-sol)" className="mt-2" alto={5} />
             <p className="mt-1.5 flex justify-between text-[11.5px] text-niebla">
               <span className="tabular">{n.hasta - xp} XP al {n.nivel + 1}</span>
-              {racha.dias > 0 ? (
+              {racha > 0 ? (
                 <span className="inline-flex items-center gap-1 text-sol">
-                  <Flame size={12} /> {racha.dias} {racha.dias === 1 ? "día" : "días"}
+                  <Flame size={12} /> {racha} {racha === 1 ? "día" : "días"}
                 </span>
               ) : (
                 <span>

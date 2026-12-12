@@ -109,11 +109,20 @@ export function planillaPorAudiencia(filas: FilaEstudiante[], habitos: Record<Pa
   return [encabezado, ...cuerpo];
 }
 
+/**
+ * Inyección de fórmulas (OWASP): un texto que empieza con =, +, -, @, tabulación o retorno, Excel lo toma como fórmula.
+ * Nombres y carátulas los escriben los estudiantes, así que se les antepone una comilla. Un número ya formateado
+ * (como "-1,5") no es fórmula y queda igual.
+ */
+function neutralizar(s: string): string {
+  return /^[=+\-@\t\r]/.test(s) && !/^-?\d+(?:[.,]\d+)*$/.test(s) ? `'${s}` : s;
+}
+
 /** Arma el CSV (con BOM, para que Excel lea bien los acentos) y lo descarga en el navegador. */
 export function descargarPlanilla(nombre: string, armar: (idioma: string) => Celda[][]) {
   const { separador, idioma } = separadorLocal();
   const celda = (c: Celda) => {
-    const s = c === null ? "" : String(c);
+    const s = c === null ? "" : typeof c === "number" ? String(c) : neutralizar(c);
     return /[",;\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const texto = armar(idioma)

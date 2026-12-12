@@ -15,10 +15,11 @@ export default function Progreso() {
   const [confirmar, setConfirmar] = useState(false);
   const n = nivelDe(st.xp);
   const activos = patronesActivos(st.patrones, 1);
-  const victorias = st.historial.filter((h) => h.resultado === "victoria").length;
-  const promedio = st.historial.length ? Math.round(st.historial.reduce((a, h) => a + h.puntaje, 0) / st.historial.length) : null;
-  // Las escenas no mueven el puntaje: la curva sigue solo las audiencias completas.
-  const serie = st.historial.filter((h) => h.tipo !== "escena").reverse();
+  // Las escenas son práctica: las cifras y la curva siguen solo las audiencias completas, como en la cátedra.
+  const completas = st.historial.filter((h) => h.tipo !== "escena");
+  const victorias = completas.filter((h) => h.resultado === "victoria").length;
+  const promedio = completas.length ? Math.round(completas.reduce((a, h) => a + h.puntaje, 0) / completas.length) : null;
+  const serie = [...completas].reverse();
   const elos = serie.map((h) => h.eloDespues);
   const minE = Math.min(st.elo, ...elos, ...(serie[0] ? [serie[0].eloAntes] : [])) - 40;
   const maxE = Math.max(st.elo, ...elos, ...(serie[0] ? [serie[0].eloAntes] : [])) + 40;
@@ -33,7 +34,7 @@ export default function Progreso() {
           <dl className="flex gap-6 sm:gap-8">
             {(
               [
-                ["Audiencias", st.historial.length, "text-papel"],
+                ["Audiencias", completas.length, "text-papel"],
                 ["Favorables", victorias, "text-ruda"],
                 ["Promedio", promedio ?? "–", "text-papel"],
                 ["Puntaje", st.elo, "text-celeste"],

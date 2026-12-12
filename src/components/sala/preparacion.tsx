@@ -65,7 +65,11 @@ export function Preparacion({ caso, rivalSugerido, escenaSugerida }: { caso: Cas
   const rivalElegido = RIVALES.find((r) => r.id === rivalId);
   const juezElegido = JUECES.find((j) => j.id === juezId);
 
+  const entrando = useRef(false);
   const comenzar = () => {
+    // Un doble clic mientras se navega crearía una segunda sesión huérfana.
+    if (entrando.current) return;
+    entrando.current = true;
     setAjustes({ modo });
     const propias = new Set(mapa.map((e) => e.p.id));
     const proposiciones = Object.fromEntries(Object.entries(plan.proposiciones ?? {}).filter(([k, v]) => propias.has(k) && v.trim()));

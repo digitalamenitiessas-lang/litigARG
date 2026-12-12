@@ -200,6 +200,9 @@ export const useStore = create<Estado>()(
 
         cerrarSesion: (s, ev, caso) => {
           const st = get();
+          // Una sesión se cierra una sola vez: un segundo cierre (otra pestaña, un flujo atrasado) no vuelve a sumar.
+          const previo = st.sesiones[s.id]?.finalizada ? st.historial.find((h) => h.id === s.id) : undefined;
+          if (previo) return previo;
           const rival = rivalPorId(s.rivalId);
           const escena = s.tipo === "escena" && s.escena !== undefined;
           const pasoEscena = escena ? construirPasos(caso)[s.escena!] : null;

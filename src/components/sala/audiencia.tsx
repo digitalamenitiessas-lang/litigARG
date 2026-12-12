@@ -11,7 +11,7 @@ import { estadoInicial } from "@/lib/devolucion";
 import { V, mayuscula, segun } from "@/lib/edicion";
 import { callar, hablar } from "@/lib/efectos";
 import { XP } from "@/lib/gamificacion";
-import { useSonido, useZonaVisible } from "@/lib/hooks";
+import { esControl, useSonido, useZonaVisible } from "@/lib/hooks";
 import type { AlegatoUsuario, Hechos, PreguntaRival, RespuestaPreguntaUsuario } from "@/lib/ia/esquemas";
 import {
   aplicarEfecto,
@@ -69,6 +69,8 @@ import { ruta } from "@/lib/ruta";
 const ETAPA_CORTA: Record<string, string> = { apertura: "Apertura", alegatos: "Alegatos", prueba: "Prueba", cierre: "Cierre" };
 
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Corta un flujo de la sala que sigue corriendo después de salir de ella. */
+class Cancelada extends Error {}
 const azar = <T,>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
 type Examen = Extract<Paso, { kind: "examen" }>;
 type Vista = "acta" | "teoria" | "expediente" | "tablero";
@@ -85,9 +87,12 @@ interface AlegatoLeido {
   motor: "ia" | "demo";
 }
 
-/** Campos que no necesita el motor de IA. */
-function limpiar(acta: EntradaActa[]) {
-  return acta.map(({ id, hablante, nombre, texto, tipo, paso, motivo, haLugar }) => ({ id, hablante, nombre, texto, tipo, paso, motivo, haLugar }));
+/** Lo que necesita el motor: las últimas `max` intervenciones, sin notas del mentor ni del sistema (el servidor no las lee) ni campos de la interfaz. */
+function limpiar(acta: EntradaActa[], max: number) {
+  return acta
+    .filter((e) => e.hablante !== "mentor" && e.hablante !== "sistema")
+    .slice(-max)
+    .map(({ id, hablante, nombre, texto, tipo, paso, motivo, haLugar }) => ({ id, hablante, nombre, texto, tipo, paso, motivo, haLugar }));
 }
 
 export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) {
@@ -128,11 +133,31 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
   const zona = useZonaVisible();
   /** Con qué motor va a correr la audiencia, antes de la primera respuesta (así el rótulo no queda en suspenso). */
   const [motorPrevisto, setMotorPrevisto] = useState<"ia" | "demo" | null>(null);
+  /** La persona ya dijo lo suyo y la sala lo está resolviendo: no se le devuelve la palabra hasta terminar. */
+  const [ocupado, setOcupado] = useState(false);
 
   const procesados = useRef(new Set<string>());
   const resolverVentana = useRef<((m: MotivoObjecion | null) => void) | null>(null);
   const reintento = useRef<(() => void) | null>(null);
   const precarga = useRef<{ idx: number; promesa: Promise<AlegatoLeido | null> } | null>(null);
+  /** Mientras la sala está abierta. Al salir se cancelan los pedidos en curso y los flujos pendientes ya no tocan la sesión. */
+  const abierta = useRef(true);
+  const cancelar = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const c = new AbortController();
+    abierta.current = true;
+    cancelar.current = c;
+    return () => {
+      abierta.current = false;
+      c.abort();
+      callar();
+    };
+  }, []);
+  /** Pausa dramática que se corta si la persona salió de la sala. */
+  const pausa = useCallback(async (ms: number) => {
+    await esperar(ms);
+    if (!abierta.current) throw new Cancelada("La sala se cerró.");
+  }, []);
 
   useEffect(() => {
     if (sesion.motor) return;
@@ -153,7 +178,7 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
   const actualizar = useCallback(
     (fn: (s: Sesion) => Sesion) => {
       const s = useStore.getState().sesiones[sesionId];
-      if (!s) return;
+      if (!s || !abierta.current) return;
       useStore.getState().guardarSesion(fn(s));
     },
     [sesionId],
@@ -207,7 +232,7 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
           es.forEach((e) => n.add(e.id));
           return n;
         });
-      if (vozRef.current) {
+      if (vozRef.current && abierta.current) {
         for (const e of es) {
           if (e.hablante === "juez") hablar(e.texto, "juez");
           else if (e.hablante === "testigo") hablar(e.texto, "testigo");
@@ -273,7 +298,7 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
         modo: s.modo,
         paso: pasos[i],
         pasoIdx: i,
-        acta: limpiar(s.acta.slice(-80)),
+        acta: limpiar(s.acta, 80),
         patrones: patronesActivos(useStore.getState().patrones),
         forzarDemo: useStore.getState().ajustes.forzarDemo,
         catedra: contextoCatedra(cat, caso, s.rivalId, s.juezId),
@@ -286,6 +311,7 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
     async <T,>(accion: string, extra: { texto?: string; numeroPregunta?: number; totalPreguntas?: number; oratoria?: string } = {}): Promise<T> => {
       const res = await fetch(ruta("/api/turno"), {
         method: "POST",
+        signal: cancelar.current?.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ accion, ...contexto(), ...extra }),
       });
@@ -303,6 +329,7 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
     async (idx: number, onTrozo?: (t: string) => void): Promise<AlegatoLeido> => {
       const res = await fetch(ruta("/api/alegato"), {
         method: "POST",
+        signal: cancelar.current?.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(contexto(idx)),
       });
@@ -329,6 +356,8 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
       try {
         await fn();
       } catch (e) {
+        // Se salió de la sala a mitad de un paso: no hay nada que mostrar ni reintentar.
+        if (!abierta.current || e instanceof Cancelada) return;
         setEspera(null);
         setEnVivo(null);
         setError(e instanceof Error ? e.message : "Error inesperado.");
@@ -411,7 +440,7 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
           }),
         );
         marcarFase("objecion", motivo);
-        await esperar(650);
+        await pausa(650);
       }
       if (desde !== "resolucion") {
         decir(entrada(idx, "juez", juez.nombre, textoResolucionObjecion(juez.id, haLugar, exacto || !haLugar, explicacion), "resolucion", { haLugar, motivo }));
@@ -431,7 +460,7 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
           ganarXp(0, "−5 credibilidad", "sello");
         }
         marcarFase("resolucion", motivo);
-        await esperar(500);
+        await pausa(500);
       }
       if (haLugar) {
         decir(entrada(idx, parteRival, rival.nombre, "Retiro la pregunta, Señoría.", "nota"));
@@ -442,7 +471,7 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
       }
       cerrarPregunta(k);
     },
-    [actual, actualizar, caso.testigos, cat, cerrarPregunta, decir, efecto, ganarXp, juez, marcarFase, parteRival, perfil.nombre, rival.nombre, sonar, stat, toquesIA],
+    [actual, actualizar, caso.testigos, cat, cerrarPregunta, decir, efecto, ganarXp, juez, marcarFase, parteRival, pausa, perfil.nombre, rival.nombre, sonar, stat, toquesIA],
   );
 
   const ejecutarPasoNPC = useCallback(
@@ -453,12 +482,12 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
       if (p.kind === "apertura") {
         if (!yaDicho((e) => e.tipo === "apertura")) {
           setEspera({ quien: "juez", nombre: juez.nombre, accion: "ingresa a la sala…" });
-          await esperar(900);
+          await pausa(900);
           sonar("martillo");
           setEspera(null);
           decir(entrada(idx, "juez", juez.nombre, textoApertura(caso, actual(), perfil.nombre), "apertura"));
         }
-        await esperar(1400);
+        await pausa(1400);
         avanzar();
         return;
       }
@@ -534,28 +563,28 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
             await resolverObjecionPropia(q, motivo, idx, t.id, p.tipo, k, pend.fase === "sin_objecion" ? "ventana" : pend.fase);
           } else {
             setEspera({ quien: "testigo", nombre: t.nombre, accion: azar(["piensa la respuesta…", "duda un instante…", "mira al tribunal…"]) });
-            await esperar(450);
+            await pausa(450);
             setEspera(null);
             decir(entrada(idx, "testigo", t.nombre, q.respuesta, "respuesta", toquesIA(idx, q.pregunta, q.respuesta, q.hechos)));
             efecto(q.efecto.conviccion, 0, `Contraparte: ${q.intencion.charAt(0).toLowerCase()}${q.intencion.slice(1)}`);
             setEstados((e) => ({ ...e, [t.id]: q.estadoTestigo }));
             cerrarPregunta(k);
           }
-          await esperar(700);
+          await pausa(700);
         }
         const sinMas = "No hay más preguntas, Señoría.";
         if (!yaDicho((e) => e.hablante === p.examinador && e.texto === sinMas)) decir(entrada(idx, p.examinador, rival.nombre, sinMas, "nota"));
-        await esperar(900);
+        await pausa(900);
         avanzar();
         return;
       }
       if (p.kind === "ultima_palabra") {
         introducirPaso(p, idx);
         if (!yaDicho((e) => e.hablante === "testigo")) {
-          await esperar(800);
+          await pausa(800);
           decir(entrada(idx, "testigo", caso.partes.B.nombre, textoUltimaPalabra(caso), "nota"));
         }
-        await esperar(1600);
+        await pausa(1600);
         avanzar();
         return;
       }
@@ -570,13 +599,14 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
         const excedidos = orales.filter((o) => o.segundos > o.limite).length;
         const res = await fetch(ruta("/api/evaluar"), {
           method: "POST",
+          signal: cancelar.current?.signal,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             caso,
             parteUsuario: s.parte,
             rivalId: s.rivalId,
             juezId: s.juezId,
-            acta: limpiar(s.acta),
+            acta: limpiar(s.acta, 400),
             stats: { ...s.stats, muletillas: muletillasTotal, alegatosExcedidos: excedidos },
             conviccion: s.medidores.conviccion,
             credibilidad: s.medidores.credibilidad,
@@ -594,12 +624,12 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
         setEspera(null);
         sonar("martillo");
         decir(entrada(idx, "juez", juez.nombre, ev.sentencia.texto, "veredicto"));
-        await esperar(1200);
+        await pausa(1200);
         useStore.getState().cerrarSesion(actual(), ev, caso);
         router.push(`/informe/${sesionId}`);
       }
     },
-    [actual, actualizar, actualizarEntrada, agregar, avanzar, caso, cat, cerrarPregunta, decir, efecto, fuenteCitas, introducirPaso, juez.nombre, leerAlegato, marcarFase, pasoEscena, perfil.nombre, resolverObjecionPropia, rival.nombre, router, sesionId, sonar, stat, toquesIA, turno],
+    [actual, actualizar, actualizarEntrada, agregar, avanzar, caso, cat, cerrarPregunta, decir, efecto, fuenteCitas, introducirPaso, juez.nombre, leerAlegato, marcarFase, pasoEscena, pausa, perfil.nombre, resolverObjecionPropia, rival.nombre, router, sesionId, sonar, stat, toquesIA, turno],
   );
 
   /* ---------------- motor de pasos ---------------- */
@@ -628,12 +658,10 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sesion.pasoIdx]);
 
-  useEffect(() => () => callar(), []);
-
   useEffect(() => {
     if (!continuar) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && !(e.target instanceof HTMLTextAreaElement)) {
+      if (e.key === "Enter" && !esControl(e.target)) {
         e.preventDefault();
         avanzar();
       }
@@ -649,6 +677,15 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
    * la objeción o la resolución, retoma desde ahí sin repetirlas.
    */
   const evaluarPregunta = async (idx: number, preguntaId: string, texto: string) => {
+    setOcupado(true);
+    try {
+      await resolverPregunta(idx, preguntaId, texto);
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const resolverPregunta = async (idx: number, preguntaId: string, texto: string) => {
     const p = pasos[idx] as Examen;
     const t = caso.testigos.find((x) => x.id === p.testigoId)!;
     const guardada = actual().respuestaPendiente;
@@ -665,14 +702,14 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
     if (r.objecion && desde === "nueva") {
       decir(entrada(idx, parteRival, rival.nombre, r.objecion.fundamento, "objecion", { motivo: r.objecion.motivo }));
       actualizar((s) => ({ ...s, respuestaPendiente: { paso: idx, preguntaId, r, fase: "objecion" } }));
-      await esperar(650);
+      await pausa(650);
     }
     if (r.objecion && r.resolucion && desde !== "resolucion") {
       decir(entrada(idx, "juez", juez.nombre, r.resolucion.texto, "resolucion", { haLugar: r.resolucion.haLugar, motivo: r.objecion.motivo }));
       sonar("sello");
       if (r.resolucion.haLugar) stat("objecionesRecibidasHaLugar");
       actualizar((s) => ({ ...s, respuestaPendiente: { paso: idx, preguntaId, r, fase: "resolucion" } }));
-      await esperar(400);
+      await pausa(400);
     }
     if (r.respuesta) decir(entrada(idx, "testigo", t.nombre, r.respuesta, "respuesta", toquesIA(idx, texto, r.respuesta, r.hechos)));
     actualizarEntrada(preguntaId, { calidad: r.calidad, porque: r.porque });
@@ -685,8 +722,8 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
     actualizar((s) => ({ ...s, preguntasEnPaso: hechas, respuestaPendiente: undefined }));
     if (hechas >= cat.limites.preguntas[p.tipo]) {
       decir(entrada(idx, "sistema", "", "Llegaste al máximo de preguntas para este examen.", "nota"));
-      await esperar(600);
-      terminarExamen();
+      await pausa(600);
+      terminarExamen(idx);
     }
   };
 
@@ -704,10 +741,11 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
     return conManejo(() => evaluarPregunta(idx, pregunta.id, texto));
   };
 
-  const terminarExamen = () => {
-    const p = paso as Examen;
+  /** Cierra el examen en curso. Con `idx`, solo si la audiencia sigue en ese paso (un cierre atrasado no saltea el siguiente). */
+  const terminarExamen = (idx = actual().pasoIdx) => {
     const s = actual();
-    const idx = s.pasoIdx;
+    const p = pasos[idx];
+    if (s.pasoIdx !== idx || p?.kind !== "examen") return;
     decir(entrada(idx, s.parte, perfil.nombre, "Sin más preguntas, Señoría.", "nota"));
     const propias = s.acta.filter((e) => e.paso === idx && e.tipo === "pregunta" && e.hablante === s.parte);
     if (p.tipo === "directo" && propias.length >= 3 && !propias.some((e) => e.forma === "sugestiva")) {
@@ -719,6 +757,15 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
 
   /** Evalúa un alegato propio que ya está en el acta. */
   const evaluarAlegato = async (idx: number, alegatoId: string, texto: string, oral?: MetricasOrales) => {
+    setOcupado(true);
+    try {
+      await resolverAlegato(idx, alegatoId, texto, oral);
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const resolverAlegato = async (idx: number, alegatoId: string, texto: string, oral?: MetricasOrales) => {
     setEspera({ quien: "juez", nombre: juez.nombre, accion: "toma nota…" });
     const oratoria = oral ? `${resumenOral(oral)}${oral.segundos > oral.limite ? ". Excedió el tiempo asignado" : ""}` : undefined;
     const r = await turno<AlegatoUsuario>("alegato_usuario", { texto, oratoria });
@@ -731,8 +778,8 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
     efecto(r.efecto.conviccion, r.efecto.credibilidad, r.porque);
     if (r.calidad === "brillante") ganarXp(15, "+15 XP · brillante");
     mentor(idx, r.mentor);
-    await esperar(500);
-    avanzar();
+    await pausa(500);
+    if (actual().pasoIdx === idx) avanzar();
   };
 
   const enviarAlegato = (texto: string, meta: MetaEnvio) => {
@@ -772,7 +819,7 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
         return true;
       }
       if (s.preguntasEnPaso >= cat.limites.preguntas[p.tipo]) {
-        terminarExamen();
+        terminarExamen(idx);
         return true;
       }
     }
@@ -782,7 +829,7 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
   /* ---------------- render ---------------- */
 
   const actor = paso ? actorDe(paso) : null;
-  const turnoPropio = actor === sesion.parte && !espera && !ventana && !error && !enVivo;
+  const turnoPropio = actor === sesion.parte && !espera && !ventana && !error && !enVivo && !ocupado;
   const examen = paso?.kind === "examen" ? paso : null;
   const etapaActual = paso ? etapaDe(paso) : "resolucion";
   const listaEtapas = escena ? [] : etapas(caso);
@@ -1147,7 +1194,7 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
               onCambio={setBorrador}
               onCambiarOral={(v) => setAjustes({ modoOral: v })}
               onEnviar={(t) => void enviarPregunta(t)}
-              onTerminar={terminarExamen}
+              onTerminar={() => terminarExamen()}
             />
           )}
           {turnoPropio && paso?.kind === "alegato" && (

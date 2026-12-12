@@ -16,59 +16,124 @@ export const MotivoSchema = z.enum([
 const DimensionSchema = z.enum(["teoria", "directo", "contra", "objeciones", "fundamentacion", "persuasion"]);
 const ParteSchema = z.enum(["A", "B"]);
 
+/** z.record no tiene .max(): tope de claves (y de su largo) para que el cuerpo no crezca sin límite. */
+const registro = <T extends z.ZodType>(valor: T, maxClaves: number) =>
+  z.record(z.string().max(60), valor).refine((r) => Object.keys(r).length <= maxClaves, `Hasta ${maxClaves} claves.`);
+
+/**
+ * Topes de un caso: los valida CasoSchema y el generador (api/caso) recorta a estos mismos.
+ * Holgados: entre 2 y 10 veces lo más largo de los casos curados de ambas ediciones.
+ */
+export const TOPE = {
+  id: 80,
+  caratula: 300,
+  titulo: 200,
+  resumen: 1500,
+  hechos: 20,
+  controvertidos: 12,
+  hecho: 800,
+  prueba: 12,
+  docId: 20,
+  docTitulo: 200,
+  docContenido: 1500,
+  testigos: 5,
+  normas: 30,
+  normaId: 60,
+  // Partes
+  nombre: 200,
+  pretension: 1000,
+  teoria: 1500,
+  claves: 12,
+  clave: 400,
+  // Testigos
+  testigoId: 40,
+  testigoNombre: 120,
+  ocupacion: 200,
+  relacion: 400,
+  actitud: 400,
+  declaracion: 1000,
+  fichas: 15,
+  ficha: 500,
+} as const;
+
 const TestigoSchema = z.object({
-  id: z.string(),
-  nombre: z.string(),
+  id: z.string().max(TOPE.testigoId),
+  nombre: z.string().max(TOPE.testigoNombre),
   edad: z.number(),
-  ocupacion: z.string(),
+  ocupacion: z.string().max(TOPE.ocupacion),
+  femenina: z.boolean().optional(),
   ofrecidoPor: ParteSchema,
-  relacion: z.string(),
-  sabe: z.array(z.string()),
-  noSabe: z.array(z.string()),
-  actitud: z.string(),
-  debilidades: z.array(z.string()),
-  declaracionPrevia: z.string().optional(),
+  relacion: z.string().max(TOPE.relacion),
+  sabe: z.array(z.string().max(TOPE.ficha)).max(TOPE.fichas),
+  noSabe: z.array(z.string().max(TOPE.ficha)).max(TOPE.fichas),
+  actitud: z.string().max(TOPE.actitud),
+  debilidades: z.array(z.string().max(TOPE.ficha)).max(TOPE.fichas),
+  declaracionPrevia: z.string().max(TOPE.declaracion).optional(),
 });
 
 const LadoSchema = z.object({
-  nombre: z.string(),
-  rol: z.string(),
-  pretension: z.string(),
-  teoria: z.string(),
-  claves: z.array(z.string()),
+  nombre: z.string().max(TOPE.nombre),
+  rol: z.string().max(TOPE.nombre),
+  pretension: z.string().max(TOPE.pretension),
+  teoria: z.string().max(TOPE.teoria),
+  claves: z.array(z.string().max(TOPE.clave)).max(TOPE.claves),
+});
+
+/* Teoría del caso en proposiciones fácticas (ver Proposicion en lib/types.ts). */
+const indice = () => z.number().int().min(0).max(50);
+const FuentePropSchema = z.object({
+  testigo: z.string().max(TOPE.testigoId).optional(),
+  sabe: indice().optional(),
+  debilidad: indice().optional(),
+  documento: z.string().max(TOPE.docId).optional(),
+  dato: z.string().max(200),
+});
+const ProposicionSchema = z.object({
+  id: z.string().max(20),
+  texto: z.string().max(300),
+  controvertido: indice().optional(),
+  fuentes: z.array(FuentePropSchema).max(12),
+  riesgos: z.array(z.object({ testigo: z.string().max(TOPE.testigoId), debilidad: indice(), dato: z.string().max(200) })).max(8),
+  normas: z.array(z.object({ id: z.string().max(TOPE.normaId), porque: z.string().max(300) })).max(6),
+  porque: z.string().max(300).optional(),
+  enAlegato: z.boolean().optional(),
 });
 
 export const CasoSchema = z.object({
-  id: z.string().max(80),
+  id: z.string().max(TOPE.id),
   fuero: z.enum(["laboral", "civil", "penal"]),
-  caratula: z.string().max(300),
-  titulo: z.string().max(200),
-  resumen: z.string().max(1500),
+  caratula: z.string().max(TOPE.caratula),
+  titulo: z.string().max(TOPE.titulo),
+  resumen: z.string().max(TOPE.resumen),
   dificultad: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   duracionMin: z.number(),
-  habilidades: z.array(DimensionSchema),
+  habilidades: z.array(DimensionSchema).max(6),
   partes: z.object({ A: LadoSchema, B: LadoSchema }),
-  hechos: z.array(z.string()).max(20),
-  controvertidos: z.array(z.string()).max(12),
+  hechos: z.array(z.string().max(TOPE.hecho)).max(TOPE.hechos),
+  controvertidos: z.array(z.string().max(TOPE.hecho)).max(TOPE.controvertidos),
   prueba: z
     .array(
       z.object({
-        id: z.string(),
-        titulo: z.string(),
+        id: z.string().max(TOPE.docId),
+        titulo: z.string().max(TOPE.docTitulo),
         ofrecidaPor: z.enum(["A", "B", "comun"]),
-        contenido: z.string(),
+        contenido: z.string().max(TOPE.docContenido),
       }),
     )
-    .max(12),
-  testigos: z.array(TestigoSchema).min(1).max(5),
-  normas: z.array(z.string()).max(30),
+    .max(TOPE.prueba),
+  testigos: z.array(TestigoSchema).min(1).max(TOPE.testigos),
+  normas: z.array(z.string().max(TOPE.normaId)).max(TOPE.normas),
   origen: z.enum(["curado", "ia"]),
+  tribunal: z.enum(["sentencia", "jurado"]).optional(),
+  proposiciones: z
+    .object({ A: z.array(ProposicionSchema).max(8).optional(), B: z.array(ProposicionSchema).max(8).optional() })
+    .optional(),
 });
 
 const EntradaSchema = z.object({
-  id: z.string(),
+  id: z.string().max(80),
   hablante: z.enum(["juez", "A", "B", "testigo", "sistema", "mentor"]),
-  nombre: z.string(),
+  nombre: z.string().max(200),
   texto: z.string().max(6000),
   tipo: z.enum(["apertura", "alegato", "pregunta", "respuesta", "objecion", "resolucion", "nota", "veredicto"]),
   paso: z.number(),
@@ -81,7 +146,7 @@ const PasoSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("alegato"), momento: z.enum(["apertura", "cierre"]), parte: ParteSchema }),
   z.object({
     kind: z.literal("examen"),
-    testigoId: z.string(),
+    testigoId: z.string().max(TOPE.testigoId),
     tipo: z.enum(["directo", "contra"]),
     examinador: ParteSchema,
   }),
@@ -110,24 +175,41 @@ export const CatedraSchema = z.object({
       }),
     )
     .max(40),
-  motivos: z
-    .record(z.string(), z.object({ definicion: z.string().max(500), activo: z.boolean(), enDirecto: z.boolean(), enContra: z.boolean() }))
-    .optional(),
+  motivos: registro(z.object({ definicion: z.string().max(500), activo: z.boolean(), enDirecto: z.boolean(), enContra: z.boolean() }), 20).optional(),
   indicacionesNpc: z.string().max(3000).optional(),
   indicacionesEvaluador: z.string().max(3000).optional(),
   exigencia: z.enum(["formativa", "estandar", "exigente"]).optional(),
 });
 
+export const PatronSchema = z.enum([
+  "sugestivas_en_directo",
+  "no_objeta",
+  "objeciones_infundadas",
+  "contra_abierto",
+  "preguntas_compuestas",
+  "alegato_sin_prueba",
+  "no_cita_normas",
+  "citas_imprecisas",
+  "alegato_desordenado",
+  "pierde_control_testigo",
+]);
+
+/** Patrones que manda el navegador: uno que ya no existe (guardado por una versión anterior) se descarta en lugar de rechazar cada turno. */
+const PatronesRecibidosSchema = z
+  .array(z.string().max(40))
+  .max(20)
+  .transform((xs) => xs.filter((x): x is z.infer<typeof PatronSchema> => PatronSchema.safeParse(x).success).slice(0, 12));
+
 export const ContextoSchema = z.object({
   caso: CasoSchema,
   parteUsuario: ParteSchema,
-  rivalId: z.string(),
-  juezId: z.string(),
+  rivalId: z.string().max(80),
+  juezId: z.string().max(80),
   modo: z.enum(["guiado", "competencia"]),
   paso: PasoSchema,
   pasoIdx: z.number(),
   acta: z.array(EntradaSchema).max(200),
-  patrones: z.array(z.string()).max(12),
+  patrones: PatronesRecibidosSchema,
   forzarDemo: z.boolean().optional(),
   catedra: CatedraSchema.optional(),
 });
@@ -135,7 +217,7 @@ export const ContextoSchema = z.object({
 export const TurnoRequestSchema = ContextoSchema.extend({
   accion: z.enum(["pregunta_usuario", "pregunta_rival", "alegato_usuario", "alegato_rival"]),
   texto: z.string().max(5000).optional(),
-  numeroPregunta: z.number().optional(),
+  numeroPregunta: z.number().int().min(1).max(10).optional(),
   /** Cantidad de preguntas del rival en este examen (la fija la cátedra). */
   totalPreguntas: z.number().int().min(1).max(10).optional(),
   oratoria: z.string().max(300).optional(),
@@ -151,9 +233,10 @@ const estadoTestigo = () =>
   z.enum(["sereno", "seguro", "nervioso", "incómodo", "a la defensiva", "hostil"]).describe("Estado emocional del testigo después de responder.");
 
 // Fábricas: cada uso es una instancia nueva para que el JSON Schema no use $ref.
-const efecto = () =>
+// Los rangos de los efectos se vuelven a aplicar en api/turno: si cambian acá, cambian allá.
+const efecto = (conviccion = 15) =>
   z.object({
-    conviccion: z.number().describe("Cambio en la convicción del tribunal a favor de la parte usuaria, entre -15 y 15."),
+    conviccion: z.number().describe(`Cambio en la convicción del tribunal a favor de la parte usuaria, entre -${conviccion} y ${conviccion}.`),
     credibilidad: z.number().describe("Cambio en la credibilidad de la parte usuaria, entre -10 y 5."),
   });
 
@@ -208,7 +291,8 @@ export const PreguntaRivalSchema = z.object({
 
 export const AlegatoUsuarioSchema = z.object({
   observacion: z.string().nullable().describe("Breve comentario del tribunal, solo si corresponde; null si no."),
-  efecto: efecto(),
+  // El mismo rango que pide instruccionAlegatoUsuario.
+  efecto: efecto(20),
   calidad: calidad(),
   porque: z.string().describe("Una oración: por qué el alegato merece esa valoración."),
   mentor: z.string().nullable(),
@@ -247,35 +331,20 @@ export type TeoriaEvaluar = z.infer<typeof TeoriaEvaluarSchema>;
 export const EvaluarRequestSchema = z.object({
   caso: CasoSchema,
   parteUsuario: ParteSchema,
-  rivalId: z.string(),
-  juezId: z.string(),
+  rivalId: z.string().max(80),
+  juezId: z.string().max(80),
   acta: z.array(EntradaSchema).max(400),
-  stats: z.record(z.string(), z.number()),
+  stats: registro(z.number(), 40),
   conviccion: z.number(),
   credibilidad: z.number(),
   forzarDemo: z.boolean().optional(),
   escena: z.string().max(200).optional(),
-  dimensionesEscena: z.array(DimensionSchema).optional(),
-  plan: z
-    .object({ teoria: z.string().max(1000), preguntas: z.record(z.string(), z.array(z.string().max(500)).max(12)) })
-    .optional(),
+  dimensionesEscena: z.array(DimensionSchema).max(6).optional(),
+  plan: z.object({ teoria: z.string().max(1000), preguntas: registro(z.array(z.string().max(500)).max(12), 10) }).optional(),
   oratoria: z.string().max(600).optional(),
   catedra: CatedraSchema.optional(),
   teoria: z.array(TeoriaEvaluarSchema).max(8).optional(),
 });
-
-export const PatronSchema = z.enum([
-  "sugestivas_en_directo",
-  "no_objeta",
-  "objeciones_infundadas",
-  "contra_abierto",
-  "preguntas_compuestas",
-  "alegato_sin_prueba",
-  "no_cita_normas",
-  "citas_imprecisas",
-  "alegato_desordenado",
-  "pierde_control_testigo",
-]);
 
 export const EvaluacionSchema = z.object({
   sentencia: z.object({
@@ -307,7 +376,10 @@ export const GenerarCasoRequestSchema = z.object({
   indicaciones: z.string().max(3000).optional(),
 });
 
-/** Esquema para structured outputs: sin restricciones de longitud y sin campos opcionales. */
+/**
+ * Esquema para structured outputs: sin restricciones de longitud (un tope incumplido haría fallar toda la
+ * generación) y sin campos opcionales. api/caso recorta el resultado a TOPE. minItems 1 sí lo aplica la API.
+ */
 const ladoGen = () =>
   z.object({
     nombre: z.string(),
@@ -341,10 +413,10 @@ export const CasoGeneradoSchema = z.object({
       ocupacion: z.string(),
       ofrecidoPor: ParteSchema,
       relacion: z.string(),
-      sabe: z.array(z.string()),
+      sabe: z.array(z.string()).min(1),
       noSabe: z.array(z.string()),
       actitud: z.string(),
-      debilidades: z.array(z.string()),
+      debilidades: z.array(z.string()).min(1),
       declaracionPrevia: z.string().nullable(),
     }),
   ),

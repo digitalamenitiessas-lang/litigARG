@@ -9,6 +9,8 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    // Compilación de LitigaSV (NEXT_PUBLIC_EDICION=sv, ver next.config.ts).
+    ".next-sv/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

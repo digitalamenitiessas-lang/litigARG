@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { motivoProcede } from "@/lib/catalogo";
 import { useCatalogo } from "@/lib/catedra";
 import { V } from "@/lib/edicion";
+import { esControl } from "@/lib/hooks";
 import type { MotivoObjecion } from "@/lib/types";
 import { cx } from "../ui";
 
@@ -83,7 +84,7 @@ export function VentanaObjecion({
         e.preventDefault();
         const m = MOTIVOS_LISTA[Number(e.key) - 1];
         if (m) objetar(m);
-      } else if (e.key === "Enter") {
+      } else if (e.key === "Enter" && !esControl(e.target)) {
         e.preventDefault();
         dejar();
       } else if (eligiendo && e.key === "Escape") {

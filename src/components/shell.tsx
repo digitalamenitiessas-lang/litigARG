@@ -7,7 +7,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { iniciarCuenta, useCuenta } from "@/lib/cuenta";
-import { nivelDe, rangoDe } from "@/lib/gamificacion";
+import { nivelDe, rachaVigente, rangoDe } from "@/lib/gamificacion";
 import { useHidratado, useSonido } from "@/lib/hooks";
 import { segun } from "@/lib/edicion";
 import { institucion } from "@/lib/institucion";
@@ -273,7 +273,7 @@ function EnlaceCuenta() {
 function MatriculaMini() {
   const xp = useStore((s) => s.xp);
   const elo = useStore((s) => s.elo);
-  const racha = useStore((s) => s.racha);
+  const racha = rachaVigente(useStore((s) => s.racha));
   const perfil = useStore((s) => s.perfil);
   const n = nivelDe(xp);
   return (
@@ -299,9 +299,9 @@ function MatriculaMini() {
           <span className="tabular">
             {xp - n.desde}/{n.hasta - n.desde} XP
           </span>
-          {racha.dias > 0 && (
+          {racha > 0 && (
             <span className="flex items-center gap-1 text-sol">
-              <Flame size={12} /> {racha.dias} {racha.dias === 1 ? "día" : "días"}
+              <Flame size={12} /> {racha} {racha === 1 ? "día" : "días"}
             </span>
           )}
         </div>

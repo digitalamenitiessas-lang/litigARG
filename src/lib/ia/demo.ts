@@ -206,12 +206,14 @@ export function demoPreguntaRival(req: TurnoRequest): PreguntaRival {
   const paso = req.paso as Examen;
   const rival = rivalConCatedra(rivalPorId(req.rivalId), req.catedra);
   const t = testigoDe(req.caso, paso);
-  const n = (req.numeroPregunta ?? 1) - 1;
+  // Índice desde 0, nunca negativo: con n negativo, n % largo también lo es y la ficha devuelve undefined.
+  const n = Math.max(0, Math.trunc((req.numeroPregunta ?? 1) - 1)) || 0;
   const errar = Math.random() < rival.errores;
 
   const estado = estadoInicial(t);
   if (paso.tipo === "directo") {
-    const hecho = t.sabe[n % t.sabe.length];
+    // Una ficha sin hechos (caso generado o editado) no debe romper la audiencia.
+    const hecho = t.sabe.length ? t.sabe[n % t.sabe.length] : "No recuerdo mucho más que eso.";
     // Las preguntas ya hechas en este examen no se repiten.
     const hechas = new Set(req.acta.filter((e) => e.paso === req.pasoIdx && e.tipo === "pregunta").map((e) => e.texto));
     const sugestivas = t.sabe.filter(esNeutral).map((h) => `¿No es cierto que ${minus(sinPunto(h))}?`).filter((q) => !hechas.has(q));
@@ -259,10 +261,23 @@ export function demoPreguntaRival(req: TurnoRequest): PreguntaRival {
   }
 
   // Contraexamen o contrainterrogatorio del rival sobre un testigo de la parte usuaria.
+  if (!t.debilidades.length) {
+    return {
+      pregunta: "¿Es cierto que usted declara a pedido de la parte que lo ofreció?",
+      objetable: false,
+      motivo: null,
+      explicacion: `Pregunta sugestiva y cerrada: admisible en ${V.contraexamen}.`,
+      respuesta: "Sí, me citaron para declarar.",
+      intencion: "Sugerir que el testigo no es imparcial.",
+      estadoTestigo: estado,
+      efecto: { conviccion: -2 },
+    };
+  }
   const deb = t.debilidades[n % t.debilidades.length];
   if (errar) {
     const otra = t.debilidades[(n + 1) % t.debilidades.length];
-    const hostil = Math.random() < 0.5;
+    // Con una sola debilidad, la compuesta repetiría la misma afirmación.
+    const hostil = otra === deb || Math.random() < 0.5;
     return hostil
       ? {
           pregunta: `Usted nos está mintiendo, ¿no es cierto que ${minus(sinPunto(deb))}?`,

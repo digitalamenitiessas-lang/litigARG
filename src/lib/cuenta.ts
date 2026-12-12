@@ -144,7 +144,8 @@ export function resumenDe(app: Record<string, unknown>) {
 /* ---------------------------------------------------------------- guardar en la nube */
 
 let temporizador: ReturnType<typeof setTimeout> | null = null;
-let enCurso: Promise<boolean> | null = null;
+/** Último guardado pedido: cada uno arranca cuando termina el anterior. */
+let cola: Promise<boolean> = Promise.resolve(true);
 
 function puedeGuardar(): string | null {
   const c = useCuenta.getState();
@@ -160,17 +161,13 @@ function marcarCambio() {
   temporizador = setTimeout(() => void guardarAhora(), 2500);
 }
 
-/** Guarda ya el progreso en la cuenta. Devuelve false si no se pudo. */
-export async function guardarAhora(): Promise<boolean> {
+/** Guarda ya el progreso en la cuenta. Devuelve false si no se pudo. Los guardados van de a uno, en orden. */
+export function guardarAhora(): Promise<boolean> {
   if (temporizador) clearTimeout(temporizador);
   temporizador = null;
-  if (enCurso) await enCurso;
-  enCurso = guardar();
-  try {
-    return await enCurso;
-  } finally {
-    enCurso = null;
-  }
+  // Espera al anterior aunque haya fallado.
+  cola = cola.then(guardar, guardar);
+  return cola;
 }
 
 async function guardar(): Promise<boolean> {
@@ -191,7 +188,9 @@ async function guardar(): Promise<boolean> {
     ultimoSubido = texto;
     useCuenta.setState({ sincronizado: Date.parse(data.actualizado as string) });
   }
-  useCuenta.setState({ sync: "al-dia", pendiente: false });
+  // Si el progreso cambió mientras se subía, sigue pendiente y se vuelve a guardar.
+  if (JSON.stringify(instantanea()) === texto) useCuenta.setState({ sync: "al-dia", pendiente: false });
+  else marcarCambio();
   await subirResultados();
   return true;
 }
@@ -405,7 +404,13 @@ export interface FilaEstudiante {
   resultados: ResumenSesion[];
 }
 
-/** Inscriptos de un curso propio con sus resultados en ese curso. */
+/** Fecha de la audiencia en ms; sin fecha válida, va al final. */
+function fechaDe(r: ResumenSesion): number {
+  const t = typeof r.fecha === "number" ? r.fecha : Date.parse(String(r.fecha));
+  return Number.isFinite(t) ? t : 0;
+}
+
+/** Inscriptos de un curso propio con sus resultados en ese curso (lo más reciente primero). */
 export async function estudiantesDe(cursoId: string): Promise<FilaEstudiante[] | string> {
   const sb = supabase();
   if (!sb) return "Las cuentas no están disponibles.";
@@ -420,6 +425,8 @@ export async function estudiantesDe(cursoId: string): Promise<FilaEstudiante[] |
     lista.push(r.resumen);
     porEstudiante.set(r.estudiante_id, lista);
   }
+  // `creado` es la hora de subida (un lote entero comparte la misma): lo más nuevo primero según la fecha de la audiencia.
+  for (const lista of porEstudiante.values()) lista.sort((a, b) => fechaDe(b) - fechaDe(a));
   return (ins.data as unknown as { estudiante_id: string; creado: string; perfiles: { nombre: string; email: string | null } | null }[]).map((f) => ({
     id: f.estudiante_id,
     nombre: f.perfiles?.nombre || "Sin nombre",

@@ -51,7 +51,8 @@ export function Tecnicas() {
                         rows={2}
                         maxLength={500}
                         onBlur={(e) => {
-                          fijar(m.id, { definicion: e.target.value.trim() || MOTIVOS[m.id].definicion });
+                          const definicion = e.target.value.trim() || MOTIVOS[m.id].definicion;
+                          if (definicion !== m.definicion) fijar(m.id, { definicion });
                           setEditando(null);
                         }}
                         className={cx(CAMPO, "mt-1.5 resize-none text-[13px]")}

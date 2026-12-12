@@ -1,12 +1,16 @@
-import { iaDisponible, streamTexto } from "@/lib/ia/cliente";
+import { iaDisponible, leerJson, streamTexto } from "@/lib/ia/cliente";
 import { demoAlegatoRival } from "@/lib/ia/demo";
 import { AlegatoStreamRequestSchema } from "@/lib/ia/esquemas";
 import { juezConCatedra, rivalConCatedra } from "@/lib/catalogo";
 import { bloqueActa, bloqueExpediente, instruccionAlegatoRivalTexto, sistemaNpc } from "@/lib/ia/prompts";
 import { juezPorId, rivalPorId } from "@/lib/npcs";
-import type { PatronId } from "@/lib/types";
 
 export const maxDuration = 120;
+
+/** Plazo de todo el streaming con IA: deja 30 s del maxDuration para transmitir el alegato demo (unos 5 s). */
+const PLAZO_MS = (maxDuration - 30) * 1000;
+/** Tope del cuerpo, por encima de lo máximo que admite AlegatoStreamRequestSchema (unos 2 M caracteres). */
+const MAX_CUERPO = 3 * 1024 * 1024;
 
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -16,13 +20,9 @@ const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * Cabeceras: X-Motor (ia | demo) y X-Efecto (cambio en la convicción a favor de la persona).
  */
 export async function POST(request: Request) {
-  let cuerpo: unknown;
-  try {
-    cuerpo = await request.json();
-  } catch {
-    return Response.json({ error: "Cuerpo de la solicitud inválido." }, { status: 400 });
-  }
-  const parsed = AlegatoStreamRequestSchema.safeParse(cuerpo);
+  const leido = await leerJson(request, MAX_CUERPO);
+  if (!leido.ok) return leido.respuesta;
+  const parsed = AlegatoStreamRequestSchema.safeParse(leido.cuerpo);
   if (!parsed.success || parsed.data.paso.kind !== "alegato") {
     return Response.json({ error: "Solicitud con formato inválido." }, { status: 400 });
   }
@@ -39,9 +39,11 @@ export async function POST(request: Request) {
     try {
       iterador = streamTexto({
         sistema: sistemaNpc(req.catedra),
-        contexto: bloqueExpediente(req.caso, req.parteUsuario, rival, juezConCatedra(juezPorId(req.juezId), req.catedra), req.patrones as PatronId[], req.catedra),
+        contexto: bloqueExpediente(req.caso, req.parteUsuario, rival, juezConCatedra(juezPorId(req.juezId), req.catedra), req.patrones, req.catedra),
         instruccion: `Acta de la audiencia hasta ahora:\n${bloqueActa(req.caso, req.acta)}\n\n${instruccionAlegatoRivalTexto(req.caso, paso, rival)}`,
         esfuerzo: "medium",
+        plazoMs: PLAZO_MS,
+        signal: request.signal,
       });
       const r = await iterador.next();
       primero = r.done ? null : r.value;

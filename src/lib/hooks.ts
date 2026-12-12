@@ -4,6 +4,11 @@ import { useSyncExternalStore, type CSSProperties } from "react";
 import { sonidos, type Sonido } from "./efectos";
 import { useStore } from "./store";
 
+/** El foco está en un control que ya responde al Enter (botón, enlace, campo): un atajo global no se lo roba. */
+export function esControl(t: EventTarget | null): boolean {
+  return t instanceof HTMLElement && t.closest("button, a[href], input, textarea, select, [role='button'], [contenteditable='true']") !== null;
+}
+
 /** true cuando el estado persistido en localStorage ya se cargó (false en el servidor). */
 export function useHidratado(): boolean {
   return useSyncExternalStore(

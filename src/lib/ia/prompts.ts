@@ -8,6 +8,7 @@ import { MOTIVOS, notaProcesal, tribunalDe } from "../procedimiento";
 import { JURISDICCION, NOMBRE_PRODUCTO } from "../producto";
 import { rubricaParaPrompt } from "../rubrica";
 import type { Caso, EntradaActa, MotivoObjecion, Norma, Parte, PatronId, Paso, Testigo } from "../types";
+import { TOPE } from "./esquemas";
 
 /* Bloque fijo por cátedra: idéntico en todas las llamadas de un curso para aprovechar el caché. */
 function reglaMotivos(ctx?: ContextoCatedra): string {
@@ -33,7 +34,8 @@ function reglaMotivos(ctx?: ContextoCatedra): string {
 }
 
 export function sistemaNpc(ctx?: ContextoCatedra): string {
-  return SISTEMA_NPC_BASE.replace("{{MOTIVOS}}", reglaMotivos(ctx));
+  // Con función: un texto de reemplazo interpretaría $&, $` y $' de las definiciones que escribe la cátedra.
+  return SISTEMA_NPC_BASE.replace("{{MOTIVOS}}", () => reglaMotivos(ctx));
 }
 
 const SISTEMA_NPC_BASE = `Sos el motor de simulación de ${NOMBRE_PRODUCTO}, un simulador de audiencias orales para la formación de estudiantes de Derecho en ${JURISDICCION.pais}. Interpretás a los personajes no jugables de la audiencia: el tribunal, la abogada o el abogado de la contraparte y los testigos. Una de las partes la litiga una persona en formación; vos interpretás a la otra.
@@ -334,6 +336,7 @@ Requisitos
 - Caso equilibrado: ambas partes (A = ${partes.A}, B = ${partes.B}) deben tener argumentos y prueba a favor.
 - Dos o tres testigos con ficha cerrada: "sabe" con hechos concretos y verificables, "noSabe" con lo que no presenciaron, "debilidades" reales que la contraparte pueda explotar en ${V.contraexamen}. Cada parte ofrece al menos un testigo. Ids de testigos en minúscula, sin espacios.
 - Tres a cuatro documentos con ids D1, D2, D3...
+- Extensión: carátula de hasta ${TOPE.caratula} caracteres, título de hasta ${TOPE.titulo} y resumen de hasta ${TOPE.resumen}; hasta ${TOPE.hechos} hechos no controvertidos y ${TOPE.controvertidos} controvertidos, de una o dos oraciones cada uno; por testigo, hasta ${TOPE.fichas} entradas breves en "sabe", "noSabe" y "debilidades" ("sabe" y "debilidades" nunca vacías). Lo que exceda se recorta.
 - normas: elegí entre 4 y 10 ids exclusivamente de este listado, los pertinentes al caso:
 ${listado}
 - claves: tres o cuatro pistas pedagógicas por parte que remitan a prueba o normas concretas del caso.
