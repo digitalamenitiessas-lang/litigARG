@@ -288,6 +288,12 @@ export interface Sesion {
   finalizada?: number;
   evaluacion?: Evaluacion;
   motor?: "ia" | "demo";
+  /** Quién escribió la evaluación y la sentencia (puede ser el demo aunque la audiencia haya sido con IA). */
+  evaluacionMotor?: "ia" | "demo";
+  /** "Cómo lo haría un experto" en el informe: versión mejorada de una intervención, por id de entrada del acta. */
+  expertos?: Record<string, { mejor: string; porque: string }>;
+  /** Pistas que la persona le pidió a la IA durante la audiencia. */
+  pistas?: number;
   /** "escena": se practica una sola etapa del caso. */
   tipo?: "completa" | "escena";
   /** En una escena, índice del paso dentro de la audiencia completa. */

@@ -1,18 +1,19 @@
 "use client";
 
-import { ArrowRight, Eye, Mic, Printer, RotateCcw, ScrollText, Zap } from "lucide-react";
+import { ArrowRight, Eye, Mic, Printer, RotateCcw, ScrollText, Sparkles, Zap } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Suspense, useState } from "react";
 import { ConGlosario } from "@/components/glosario";
+import { BotonIA, PensandoIA, SelloIA, useEstadoIA } from "@/components/ia";
 import { InsigniaCalidad } from "@/components/sala/acta";
 import { Logo, Membrete } from "@/components/shell";
 import { Mapa, Recorrido } from "@/components/sala/mapa";
 import { Boton, BotonLink, Chip, Panel, Retrato, Sello, Solapa, cx } from "@/components/ui";
 import { dimensionMasDebil, patronesActivos } from "@/lib/adaptativo";
 import { FUEROS } from "@/lib/casos";
-import { casoDe } from "@/lib/catalogo";
+import { casoDe, contextoCatedra } from "@/lib/catalogo";
 import { useCatalogo } from "@/lib/catedra";
 import { ES_SV } from "@/lib/edicion";
 import { institucion } from "@/lib/institucion";
@@ -23,7 +24,9 @@ import { resumenOral } from "@/lib/oratoria";
 import { nivelDe } from "@/lib/rubrica";
 import { citaCorta, fundamentoObjecion } from "@/lib/fundamentos";
 import { DRILL_DE } from "@/lib/drills";
+import type { ExpertoRespuesta } from "@/lib/ia/experto";
 import { MOTIVOS, construirPasos, nombreResolucion, tribunalDe } from "@/lib/procedimiento";
+import { ruta } from "@/lib/ruta";
 import { useStore } from "@/lib/store";
 import { estadoTeoria } from "@/lib/teoria";
 import type { Caso, EntradaActa, MotivoObjecion, Sesion } from "@/lib/types";
@@ -81,6 +84,8 @@ function InformeCliente() {
       : resumen.resultado === "derrota"
         ? "Fallo adverso"
         : "Fallo parcial";
+  // Quién escribió la devolución y la sentencia. Las sesiones anteriores a evaluacionMotor solo guardan el motor de la audiencia.
+  const escritaConIA = Boolean(ev) && (sesion?.evaluacionMotor ?? sesion?.motor) === "ia";
   const orales = sesion ? sesion.acta.filter((e) => e.hablante === sesion.parte && e.oral) : [];
   const hayMomentos = sesion?.acta.some((e) => (e.hablante === sesion.parte && (e.calidad === "brillante" || e.calidad === "error")) || Boolean(e.perdida)) ?? false;
   const secciones = (
@@ -174,7 +179,7 @@ function InformeCliente() {
 
       {/* Primero lo que enseña: la devolución y qué hacer ahora. La sentencia, al lado (o debajo, en el celular), resumida. */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <Panel plano id="devolucion" titulo={ev ? "Tu devolución" : "Siguiente paso"}>
+        <Panel plano id="devolucion" titulo={ev ? "Tu devolución" : "Siguiente paso"} accion={escritaConIA && <SelloIA texto="Escrita con IA" />}>
           {ev && (
             <>
               <p className="text-[15px] leading-relaxed">{ev.resumen}</p>
@@ -241,6 +246,7 @@ function InformeCliente() {
             texto={ev.sentencia.texto}
             sello={titular}
             firma={juez ? { nombre: juez.nombre, cargo: ES_SV ? tribunalDe(caso ?? { fuero: resumen.fuero }) : resumen.fuero === "penal" ? "Tribunal de juicio" : "Juzgado" } : null}
+            conIA={escritaConIA}
           />
         )}
       </div>
@@ -364,6 +370,7 @@ function SentenciaPapel({
   texto,
   sello,
   firma,
+  conIA,
 }: {
   id: string;
   fuero: Caso["fuero"];
@@ -372,6 +379,8 @@ function SentenciaPapel({
   texto: string;
   sello: string;
   firma: { nombre: string; cargo: string } | null;
+  /** La redactó Claude (si no, el motor demo): se aclara con una nota discreta. */
+  conIA: boolean;
 }) {
   const [abierta, setAbierta] = useState(false);
   const larga = texto.length > 420;
@@ -381,7 +390,14 @@ function SentenciaPapel({
       data-fuero={fuero}
       className="papel cosido relative scroll-mt-20 self-start overflow-hidden rounded-[6px] border-t-[6px] border-[var(--papel-caratula)] py-6 pr-6 pl-10 shadow-[0_22px_44px_-20px_rgb(20_33_61/0.28)]"
     >
-      <p className="font-maquina text-[11px] text-carbon/70">{rotulo}</p>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p className="font-maquina text-[11px] text-carbon/70">{rotulo}</p>
+        {conIA && (
+          <p className="inline-flex items-center gap-1 text-[11px] text-carbon/60">
+            <Sparkles size={11} className="text-violeta" aria-hidden /> Texto redactado con IA a partir del acta
+          </p>
+        )}
+      </div>
       <div className="mt-2 border-t border-dashed border-carbon/25" />
       <h2 className="mt-3 font-maquina text-[14px] font-bold text-carbon">{caratula}</h2>
       <p className={cx("mt-4 whitespace-pre-wrap font-maquina text-[13.5px] leading-relaxed text-carbon/90", larga && !abierta && "line-clamp-6 print:line-clamp-none")}>{texto}</p>
@@ -431,6 +447,18 @@ function MomentosClave({ sesion, caso }: { sesion: Sesion; caso: Caso }) {
     vistos.add(clave);
     return true;
   });
+  const visibles = momentos.slice(0, 8);
+  const pasos = construirPasos(caso);
+
+  // "Cómo lo haría un experto": los errores y las objeciones perdidas que todavía no tienen su versión experta.
+  const estadoIA = useEstadoIA();
+  const forzarDemo = useStore((s) => s.ajustes.forzarDemo);
+  const [consultando, setConsultando] = useState(false);
+  const [errorIA, setErrorIA] = useState<string | null>(null);
+  const expertos = sesion.expertos ?? {};
+  const pendientes = visibles.filter((e) => (e.calidad === "error" || e.perdida) && !expertos[e.id]).slice(0, 6);
+  const revisados = visibles.some((e) => expertos[e.id]);
+
   if (!momentos.length) return null;
 
   const repetir = (e: EntradaActa) => {
@@ -440,12 +468,78 @@ function MomentosClave({ sesion, caso }: { sesion: Sesion; caso: Caso }) {
     router.push(`/sala/${caso.id}?sesion=${s.id}`);
   };
 
+  const verExperto = async () => {
+    setConsultando(true);
+    setErrorIA(null);
+    try {
+      const plana = ({ id, hablante, nombre, texto, tipo, paso, motivo, haLugar }: EntradaActa) => ({
+        id,
+        hablante,
+        nombre: nombre.slice(0, 200),
+        texto: texto.slice(0, 6000),
+        tipo,
+        paso,
+        motivo,
+        haLugar,
+      });
+      // Lo que rodea cada momento en su misma etapa: las entradas previas más cercanas y lo que siguió.
+      const delPaso = (xs: EntradaActa[], paso: number) => xs.filter((x) => x.paso === paso && x.hablante !== "mentor" && x.hablante !== "sistema");
+      const res = await fetch(ruta("/api/experto"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          caso,
+          parteUsuario: sesion.parte,
+          rivalId: sesion.rivalId,
+          juezId: sesion.juezId,
+          catedra: contextoCatedra(cat, caso, sesion.rivalId, sesion.juezId),
+          momentos: pendientes.map((e) => {
+            const i = sesion.acta.findIndex((x) => x.id === e.id);
+            return {
+              entrada: plana(e),
+              paso: pasos[pasoCompleto(sesion, e.paso)],
+              perdida: e.perdida,
+              porque: e.porque?.slice(0, 1000),
+              antes: delPaso(sesion.acta.slice(0, i), e.paso).slice(-4).map(plana),
+              despues: delPaso(sesion.acta.slice(i + 1), e.paso).slice(0, 3).map(plana),
+            };
+          }),
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as Partial<ExpertoRespuesta> & { error?: string };
+      if (!res.ok || !json.expertos) throw new Error(json.error ?? "No se pudo consultar al experto. Probá de nuevo.");
+      // Sobre la sesión más reciente del almacén: la de las props puede haber quedado vieja mientras se esperaba.
+      const actual = useStore.getState().sesiones[sesion.id];
+      if (actual) guardarSesion({ ...actual, expertos: { ...actual.expertos, ...json.expertos } });
+    } catch (err) {
+      setErrorIA(err instanceof Error ? err.message : "No se pudo consultar al experto. Probá de nuevo.");
+    } finally {
+      setConsultando(false);
+    }
+  };
+
+  const accion = consultando ? (
+    <PensandoIA texto="Claude está repasando tus momentos clave…" className="print:hidden" />
+  ) : pendientes.length && estadoIA?.ia && !forzarDemo ? (
+    <BotonIA onClick={verExperto} className="px-3 py-1.5 text-[13px] print:hidden">
+      <Sparkles size={14} aria-hidden /> {revisados ? "Ver el resto con un experto" : "Ver cómo lo haría un experto"}
+    </BotonIA>
+  ) : revisados && !pendientes.length ? (
+    <SelloIA texto="Ya revisado" className="print:hidden" />
+  ) : null;
+
   return (
-    <Panel plano id="momentos" titulo="Momentos clave">
+    <Panel plano id="momentos" titulo="Momentos clave" accion={accion}>
+      {errorIA && (
+        <p role="alert" className="mb-3 text-[13px] text-sello-claro print:hidden">
+          {errorIA}
+        </p>
+      )}
       <ol className="flex flex-col divide-y divide-linea/60">
-        {momentos.slice(0, 8).map((e) => {
+        {visibles.map((e) => {
           const idx = pasoCompleto(sesion, e.paso);
-          const pasoNombre = construirPasos(caso)[idx] ? nombreEscena(caso, construirPasos(caso)[idx], sesion.parte) : "";
+          const pasoNombre = pasos[idx] ? nombreEscena(caso, pasos[idx], sesion.parte) : "";
+          const experto = expertos[e.id];
           return (
             // En el celular: la insignia y el botón arriba, el texto debajo a todo el ancho.
             <li key={e.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-3">
@@ -471,6 +565,15 @@ function MomentosClave({ sesion, caso }: { sesion: Sesion; caso: Caso }) {
                     </>
                   )}
                 </p>
+                {experto && (
+                  <div className="mt-2.5 rounded-lg border border-violeta/25 bg-violeta/[0.05] px-3 py-2.5">
+                    <p className="flex flex-wrap items-center gap-2 text-[12px] text-niebla">
+                      <SelloIA texto="Experto" /> {e.perdida ? "Así había que objetar" : "Así lo haría un experto"}
+                    </p>
+                    <p className="mt-1.5 text-[14px] text-papel">“{experto.mejor}”</p>
+                    <p className="mt-1 text-[13px] text-niebla">{experto.porque}</p>
+                  </div>
+                )}
               </div>
               {repetibles.has(idx) && (e.calidad === "error" || e.perdida) && (
                 <Boton variante="secundario" className="ml-auto px-3 py-1.5 text-xs sm:ml-0 print:hidden" onClick={() => repetir(e)}>

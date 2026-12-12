@@ -1,4 +1,5 @@
 import { iaDisponible, leerJson, streamTexto } from "@/lib/ia/cliente";
+import { cupoIA } from "@/lib/ia/limite";
 import { demoAlegatoRival } from "@/lib/ia/demo";
 import { AlegatoStreamRequestSchema } from "@/lib/ia/esquemas";
 import { juezConCatedra, rivalConCatedra } from "@/lib/catalogo";
@@ -35,9 +36,10 @@ export async function POST(request: Request) {
   // Con IA: se espera el primer fragmento antes de responder, para informar el motor correcto.
   let iterador: AsyncGenerator<string> | null = null;
   let primero: string | null = null;
-  if (iaDisponible() && !req.forzarDemo) {
+  if (iaDisponible() && !req.forzarDemo && cupoIA(request, "alegato").ok) {
     try {
       iterador = streamTexto({
+        tarea: "alegato",
         sistema: sistemaNpc(req.catedra),
         contexto: bloqueExpediente(req.caso, req.parteUsuario, rival, juezConCatedra(juezPorId(req.juezId), req.catedra), req.patrones, req.catedra),
         instruccion: `Acta de la audiencia hasta ahora:\n${bloqueActa(req.caso, req.acta)}\n\n${instruccionAlegatoRivalTexto(req.caso, paso, rival)}`,

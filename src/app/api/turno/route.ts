@@ -1,5 +1,6 @@
 import { formaPregunta, preguntasPrevias } from "@/lib/analisis";
 import { ErrorIA, generar, iaDisponible, leerJson } from "@/lib/ia/cliente";
+import { cupoIA } from "@/lib/ia/limite";
 import { demoAlegatoRival, demoAlegatoUsuario, demoPreguntaRival, demoPreguntaUsuario } from "@/lib/ia/demo";
 import {
   AlegatoRivalSchema,
@@ -63,7 +64,7 @@ async function conIA(req: TurnoRequest, signal: AbortSignal) {
   const SISTEMA_NPC = sistemaNpc(req.catedra);
   const acta = `Acta de la audiencia hasta ahora:\n${bloqueActa(req.caso, req.acta)}\n\n`;
   const paso = req.paso;
-  const llamada = { plazoMs: PLAZO_MS, signal };
+  const llamada = { plazoMs: PLAZO_MS, signal, tarea: `turno ${req.accion}` };
 
   if (req.accion === "pregunta_usuario" && paso.kind === "examen") {
     const texto = req.texto ?? "";
@@ -148,6 +149,8 @@ export async function POST(request: Request) {
   if (!iaDisponible() || req.forzarDemo) {
     return Response.json({ motor: "demo", datos: demo(req) });
   }
+  const cupo = cupoIA(request, "turno");
+  if (!cupo.ok) return Response.json({ motor: "demo", aviso: cupo.motivo, datos: demo(req) });
   try {
     const datos = await conIA(req, request.signal);
     return Response.json({ motor: "ia", datos });

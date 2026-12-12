@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Caratula } from "@/components/caratula";
+import { SelloIA, useEstadoIA } from "@/components/ia";
 import { BarraProgreso, Boton, BotonLink, Chip, Panel, Retrato, Solapa, cx } from "@/components/ui";
 import { casoRecomendado, dimensionMasDebil, patronesActivos, rivalRecomendado } from "@/lib/adaptativo";
 import { FUEROS } from "@/lib/casos";
@@ -45,6 +46,7 @@ export default function Despacho() {
   const patrones = useStore((s) => s.patrones);
   const misiones = useStore((s) => s.misiones);
   const sesiones = useStore((s) => s.sesiones);
+  const estadoIA = useEstadoIA();
   const logros = useStore((s) => s.logros);
   const tutorial = useStore((s) => s.tutorial);
   const diagnosticoHecho = useStore((s) => s.diagnosticoHecho);
@@ -167,6 +169,19 @@ export default function Despacho() {
           </div>
           <ArrowRight size={16} className="text-celeste transition-transform group-hover:translate-x-0.5" />
         </Link>
+      )}
+
+      {/* Qué hace la IA en la app: que se sepa antes de entrar. Sin IA (motor demo), no se muestra. */}
+      {estadoIA?.ia && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-violeta/30 bg-violeta/[0.05] px-4 py-3 text-[13.5px] leading-snug">
+          <SelloIA texto="Con IA" modelo={estadoIA.modelo} />
+          <p className="min-w-0 flex-1">
+            Testigos, contraparte y tribunal los interpreta <span className="font-semibold">{estadoIA.modelo ?? "Claude"}</span> en tiempo real.{" "}
+            <span className="text-niebla">
+              Antes de entrar podés revisar tu estrategia con IA, en la sala pedir pistas y en el informe ver cómo lo haría un experto.
+            </span>
+          </p>
+        </div>
       )}
 
       {/* La próxima audiencia: el expediente sobre el escritorio y el cruce con la contraparte. */}

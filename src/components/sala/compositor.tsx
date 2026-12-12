@@ -1,12 +1,13 @@
 "use client";
 
-import { ChevronDown, Keyboard, Mic, MicOff, Send, Timer } from "lucide-react";
+import { ChevronDown, Keyboard, Lightbulb, Mic, MicOff, Send, Timer, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { extraerCitas, formaPregunta } from "@/lib/analisis";
 import { V } from "@/lib/edicion";
 import { dictadoDisponible, iniciarDictado } from "@/lib/efectos";
 import { contarPalabras, duracionEstimada, mmss, muletillas } from "@/lib/oratoria";
 import type { Caso } from "@/lib/types";
+import { PensandoIA, SelloIA } from "../ia";
 import { Boton, cx } from "../ui";
 
 const INICIOS = {
@@ -16,6 +17,13 @@ const INICIOS = {
 
 /** Fila de atajos: en el celular, una sola línea que se desliza de costado; desde sm, se acomoda en varias. Es `relative` para que los textos `sr-only` no se escapen de la fila y ensanchen la página. */
 const FILA_CHIPS = "sin-barra relative -mx-4 mb-2 flex items-center gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0";
+
+/** Pista de la IA para la próxima pregunta. */
+export interface Pista {
+  pregunta: string;
+  porque: string;
+  proposicion: number | null;
+}
 
 export interface MetaEnvio {
   /** Segundos efectivamente hablados con el micrófono (null si se escribió). */
@@ -41,6 +49,7 @@ export function Compositor({
   onCambiarOral,
   onEnviar,
   onTerminar,
+  pista,
 }: {
   tipo: "pregunta" | "alegato";
   tipoExamen?: "directo" | "contra";
@@ -65,6 +74,8 @@ export function Compositor({
   onCambiarOral?: (v: boolean) => void;
   onEnviar: (texto: string, meta: MetaEnvio) => void;
   onTerminar?: () => void;
+  /** Con IA en modo guiado: pedir una pista (cuántas quedan y quién la escribe). */
+  pista?: { restantes: number; pedir: () => Promise<Pista>; modelo: string | null };
 }) {
   const [texto, setTexto] = useState("");
   const [dictando, setDictando] = useState(false);
@@ -75,6 +86,19 @@ export function Compositor({
   const [puedeDictar, setPuedeDictar] = useState(false);
   /** En el celular, la lista de lo que falta en el alegato se resume en una línea y se despliega a pedido. */
   const [verLista, setVerLista] = useState(false);
+  const [sugerencia, setSugerencia] = useState<{ cargando: boolean; datos?: Pista; error?: string } | null>(null);
+
+  const pedirPista = async () => {
+    if (!pista || sugerencia?.cargando) return;
+    setSugerencia({ cargando: true });
+    try {
+      setSugerencia({ cargando: false, datos: await pista.pedir() });
+    } catch (e) {
+      // Si la sala se cerró mientras tanto, el pedido se canceló: no hay nada que mostrar.
+      if ((e as Error).name === "AbortError") return;
+      setSugerencia({ cargando: false, error: (e as Error).message });
+    }
+  };
 
   useEffect(() => {
     // La disponibilidad del reconocimiento de voz solo se conoce en el navegador.
@@ -141,10 +165,65 @@ export function Compositor({
   return (
     <div className={cx("relative border-t border-linea bg-tinta-hondo px-4 pb-3 sm:px-6", compacto ? "pt-2" : "pt-3")}>
       <div className="mx-auto max-w-[46rem]">
-        <p className={cx("mb-2 flex items-center gap-2 text-[12px] font-semibold text-celeste", compacto && "sr-only")}>
-          <span className="size-1.5 animate-latido rounded-full bg-celeste" aria-hidden />
-          {tipo === "alegato" ? (momento === "cierre" ? "Tu alegato final" : "Tu alegato de apertura") : tipoExamen === "directo" ? `Tu turno: ${V.examenDirecto}` : `Tu turno: ${V.contraexamen}`}
-        </p>
+        <div className={cx("flex items-center gap-2", !compacto || pista ? "mb-2" : "")}>
+          <p className={cx("flex items-center gap-2 text-[12px] font-semibold text-celeste", compacto && "sr-only")}>
+            <span className="size-1.5 animate-latido rounded-full bg-celeste" aria-hidden />
+            {tipo === "alegato" ? (momento === "cierre" ? "Tu alegato final" : "Tu alegato de apertura") : tipoExamen === "directo" ? `Tu turno: ${V.examenDirecto}` : `Tu turno: ${V.contraexamen}`}
+          </p>
+          {tipo === "pregunta" && pista && (
+            <button
+              type="button"
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => void pedirPista()}
+              disabled={pista.restantes <= 0 || sugerencia?.cargando || deshabilitado}
+              title={pista.restantes > 0 ? `La IA te sugiere una pregunta y por qué. Te quedan ${pista.restantes} en esta audiencia.` : "Ya usaste las pistas de esta audiencia."}
+              className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-violeta/35 bg-violeta/[0.07] px-2.5 py-1 text-[12px] font-semibold text-violeta-claro transition-colors hover:border-violeta hover:bg-violeta/12 disabled:opacity-45"
+            >
+              <Lightbulb size={13} aria-hidden /> Pista con IA
+              <span className="font-normal text-violeta-claro/80">({pista.restantes})</span>
+            </button>
+          )}
+        </div>
+        {sugerencia && (
+          <div className="mb-2 rounded-xl border border-violeta/30 bg-violeta/[0.06] px-3 py-2.5" aria-live="polite">
+            {sugerencia.cargando ? (
+              <PensandoIA texto="Claude lee el acta y piensa tu próxima pregunta…" />
+            ) : (
+              <>
+                <div className="flex items-center gap-2">
+                  <SelloIA texto="Pista" modelo={pista?.modelo} />
+                  <span className="text-[11px] text-niebla">Solo la ves vos</span>
+                  <button type="button" onClick={() => setSugerencia(null)} aria-label="Cerrar la pista" className="ml-auto text-niebla hover:text-papel">
+                    <X size={14} />
+                  </button>
+                </div>
+                {sugerencia.datos ? (
+                  <>
+                    <p className="mt-1.5 text-[14.5px] font-medium">“{sugerencia.datos.pregunta}”</p>
+                    <p className="mt-0.5 text-[12.5px] leading-snug text-niebla">
+                      {sugerencia.datos.porque}
+                      {sugerencia.datos.proposicion != null && ` Apunta a la proposición ${sugerencia.datos.proposicion}.`}
+                    </p>
+                    <button
+                      type="button"
+                      onPointerDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setTexto(sugerencia.datos!.pregunta);
+                        setSugerencia(null);
+                        area.current?.focus();
+                      }}
+                      className="mt-2 rounded-md bg-violeta px-2.5 py-1 text-xs font-semibold text-white hover:brightness-110"
+                    >
+                      Usar esta pregunta
+                    </button>
+                  </>
+                ) : (
+                  <p className="mt-1 text-[12.5px] text-sello-claro">{sugerencia.error}</p>
+                )}
+              </>
+            )}
+          </div>
+        )}
         {tipo === "alegato" && (guiado || (proposiciones?.length ?? 0) > 0) && (
           <>
             {/* Celular: «Estructura 2/5 · Anunciás 1/3», y al tocarlo, la lista completa. Desde sm, la lista siempre a la vista. */}

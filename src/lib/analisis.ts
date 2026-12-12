@@ -13,10 +13,15 @@ const FIN = "(?=[\\s,.;:?¡!]|$)";
 const INTERROGATIVOS =
   "qué|que|quién|quien|quiénes|quienes|cómo|como|cuándo|cuando|dónde|donde|adónde|por qué|porqué|cuál|cual|cuáles|cuales|cuánto|cuanto|cuánta|cuanta|cuántos|cuantos|cuántas|cuantas";
 const ABIERTAS = new RegExp(`^(¿\\s*)?((a|de|en|con|desde|hasta|por|para|hacia|sobre)\\s+)?(${INTERROGATIVOS})${FIN}`, "i");
+// Usted (con o sin pronombre: cuéntele, descríbanos, dígale) y vos (contame, explicá).
+const CLITICO = "(le|les|nos|me)?";
 const IMPERATIVAS = new RegExp(
-  `^(¿\\s*)?(describa|describí|cuéntenos|cuénteme|cuente|contanos|contame|explique|explicá|explíquenos|relate|relatá|díganos|diga|indique|indicá)${FIN}`,
+  `^(¿\\s*)?(cu[ée]nte${CLITICO}|descr[ií]ba${CLITICO}|expl[ií]que${CLITICO}|rel[áa]te${CLITICO}|d[ií]ga${CLITICO}|ind[ií]que${CLITICO}|n[áa]rre${CLITICO}|det[áa]lle${CLITICO}|mencione|contanos|contame|describí|explicá|relatá|indicá)${FIN}`,
   "i",
 );
+/** Un vocativo o una muletilla al empezar («Señor Paz, …», «Bien, …», «Ahora, …») no cambia la forma de la pregunta. */
+const ENCABEZADO =
+  /^((señor|señora|señorita|sr\.?|sra\.?|don|doña|licenciad[oa]|licda?\.?|doctor|doctora|dra?\.?|ingenier[oa]|ing\.?|agente|testigo|perito|perita)(\s+[a-záéíóúüñ.]+){0,3}|bien|muy bien|bueno|ahora|entonces|ok|gracias|perfecto|continuemos|sigamos)\s*,\s*/i;
 const SUGESTIVAS_INICIO =
   /^(¿\s*)?(no es (cierto|verdad|correcto)|es (cierto|verdad|correcto) que|verdad que|no es así|usted no|no (vio|estaba|sabía|dijo|es|fue|era|había|tenía|recuerda|estuvo))/i;
 // La coletilla tiene que ser palabra aparte: «turno?» o «camino?» no terminan en «¿no?».
@@ -26,7 +31,11 @@ const SEGUNDA_PREGUNTA = new RegExp(`\\s(y|o)\\s+(${INTERROGATIVOS})${FIN}`, "i"
 export type FormaPregunta = "abierta" | "cerrada" | "sugestiva" | "compuesta";
 
 export function formaPregunta(texto: string): FormaPregunta {
-  const t = texto.trim().replace(/\s+/g, " ");
+  const limpio = texto.trim().replace(/\s+/g, " ");
+  // Lo que va antes de la pregunta («Señor Paz, ¿qué vio?») no cuenta: se analiza desde el primer «¿» o sin el vocativo.
+  const apertura = limpio.indexOf("¿");
+  let t = apertura > 0 && !/[?]/.test(limpio.slice(0, apertura)) ? limpio.slice(apertura) : limpio;
+  for (let i = 0; i < 2 && ENCABEZADO.test(t); i++) t = t.replace(ENCABEZADO, "");
   const signos = (t.match(/\?/g) ?? []).length;
   const tieneSugestivaFin = SUGESTIVAS_FIN.test(t);
   if (signos >= 2 && !tieneSugestivaFin) return "compuesta";

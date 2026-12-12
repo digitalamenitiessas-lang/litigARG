@@ -1,5 +1,6 @@
 import { segun } from "@/lib/edicion";
 import { ErrorIA, generar, iaDisponible, leerJson } from "@/lib/ia/cliente";
+import { cupoIA } from "@/lib/ia/limite";
 import { CasoGeneradoSchema, CasoSchema, GenerarCasoRequestSchema, TOPE } from "@/lib/ia/esquemas";
 import { sistemaGenerador } from "@/lib/ia/prompts";
 import { NORMAS } from "@/lib/normas";
@@ -38,10 +39,12 @@ export async function POST(request: Request) {
 
   if (!iaDisponible()) {
     return Response.json(
-      { error: "Para generar casos con IA hace falta configurar ANTHROPIC_API_KEY en el servidor." },
+      { error: "Para generar casos con IA hace falta configurar una clave de IA en el servidor (ANTHROPIC_API_KEY u OPENROUTER_API_KEY)." },
       { status: 503 },
     );
   }
+  const cupo = cupoIA(request, "caso");
+  if (!cupo.ok) return Response.json({ error: cupo.motivo }, { status: 429 });
 
   // Normas de la base para el fuero, más las que la cátedra agregó para ese fuero.
   const permitidas = [
@@ -50,6 +53,7 @@ export async function POST(request: Request) {
   ];
   try {
     const g = await generar({
+      tarea: "caso",
       schema: CasoGeneradoSchema,
       sistema: sistemaGenerador(fuero, permitidas, normasCatedra, indicaciones),
       contexto: `Dificultad pedida: ${dificultad} de 3 (1 = hechos simples y testigos claros; 3 = prueba ambigua y testigos con varias contradicciones).`,

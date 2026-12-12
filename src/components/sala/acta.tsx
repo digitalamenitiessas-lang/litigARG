@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Mic } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Mic, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NOMBRE_CALIDAD, SIMBOLO } from "@/lib/devolucion";
@@ -270,7 +270,7 @@ export function EnVivo({ nombre, texto, propio }: { nombre: string; texto: strin
 }
 
 /** Indicador de espera con la voz del personaje que está pensando. */
-export function Pensando({ nombre, accion, rol }: { nombre: string; accion: string; rol: Rol }) {
+export function Pensando({ nombre, accion, rol, ia = false }: { nombre: string; accion: string; rol: Rol; ia?: boolean }) {
   return (
     <div className={cx("flex items-center gap-3 border-l-2 border-dashed py-1 pl-4", ROL[rol].linea, rol === "testigo" && "ml-5 sm:ml-8")} role="status">
       <span className="flex gap-1">
@@ -281,6 +281,11 @@ export function Pensando({ nombre, accion, rol }: { nombre: string; accion: stri
       <span className="text-[13px] text-niebla">
         <span className={ROL[rol].nombre}>{nombre}</span> {accion}
       </span>
+      {ia && (
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-violeta-claro" title="La respuesta la escribe la IA en tiempo real">
+          <Sparkles size={11} className="animate-latido" aria-hidden /> IA
+        </span>
+      )}
     </div>
   );
 }

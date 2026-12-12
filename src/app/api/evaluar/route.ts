@@ -1,4 +1,5 @@
 import { ErrorIA, generar, iaDisponible, leerJson } from "@/lib/ia/cliente";
+import { cupoIA } from "@/lib/ia/limite";
 import { demoEvaluacion } from "@/lib/ia/demo";
 import { EvaluacionSchema, EvaluarRequestSchema } from "@/lib/ia/esquemas";
 import { SISTEMA_EVALUADOR, bloqueActa, bloqueExpediente, instruccionEvaluacion } from "@/lib/ia/prompts";
@@ -22,6 +23,8 @@ export async function POST(request: Request) {
   const demo = () => demoEvaluacion(req);
 
   if (!iaDisponible() || req.forzarDemo) return Response.json({ motor: "demo", datos: demo() });
+  const cupo = cupoIA(request, "evaluar");
+  if (!cupo.ok) return Response.json({ motor: "demo", aviso: cupo.motivo, datos: demo() });
 
   try {
     const contexto = bloqueExpediente(
@@ -33,6 +36,7 @@ export async function POST(request: Request) {
       req.catedra,
     );
     const datos = await generar({
+      tarea: "evaluar",
       schema: EvaluacionSchema,
       sistema: SISTEMA_EVALUADOR,
       contexto,
