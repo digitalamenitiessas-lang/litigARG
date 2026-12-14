@@ -431,7 +431,7 @@ function MomentosClave({ sesion, caso }: { sesion: Sesion; caso: Caso }) {
   const router = useRouter();
   const cat = useCatalogo();
   const cita = (m: MotivoObjecion) => {
-    const c = citaCorta(fundamentoObjecion(caso.fuero, m, cat.normasPorId).normas);
+    const c = citaCorta(fundamentoObjecion(caso.fuero, m, cat.normasPorId, caso.codigoProcesal).normas);
     return c ? ` (${c})` : "";
   };
   // El motivo que conviene repasar: el de la objeción que se pasó, o el de una objeción propia rechazada.

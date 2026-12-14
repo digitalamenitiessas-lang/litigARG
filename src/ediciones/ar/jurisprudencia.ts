@@ -140,6 +140,21 @@ export const FALLOS: Fallo[] = [
     verificado: false,
     origen: "base",
   },
+  {
+    id: "fernandez-prieto-tumbeiro",
+    nombreCorto: "Fernández Prieto y Tumbeiro",
+    autos: "Caso Fernández Prieto y Tumbeiro vs. Argentina",
+    tribunal: "Corte Interamericana de Derechos Humanos",
+    fecha: "2020-09-01",
+    fueros: ["penal"],
+    normas: ["CPPF-138", "CN-18"],
+    casos: ["romero-ruta12"],
+    sumario:
+      "Una requisa o detención sin orden judicial no puede fundarse en fórmulas vagas como la «actitud sospechosa» o el nerviosismo: hacen falta circunstancias objetivas y verificables, expresadas en el acta. La Corte IDH declaró la responsabilidad de Argentina por requisas y detenciones arbitrarias basadas en esas fórmulas.",
+    fuente: "https://www.corteidh.or.cr/casos_sentencias.cfm",
+    verificado: false,
+    origen: "base",
+  },
 ];
 
 export function fechaFallo(f: Pick<Fallo, "fecha">): string {
@@ -148,5 +163,6 @@ export function fechaFallo(f: Pick<Fallo, "fecha">): string {
 }
 
 export function etiquetaFallo(f: Fallo): string {
-  return `"${f.nombreCorto}" (${f.tribunal === CSJN ? "CSJN" : f.tribunal}, ${f.fecha.slice(0, 4)})`;
+  const sigla = f.tribunal === CSJN ? "CSJN" : f.tribunal === "Corte Interamericana de Derechos Humanos" ? "Corte IDH" : f.tribunal;
+  return `"${f.nombreCorto}" (${sigla}, ${f.fecha.slice(0, 4)})`;
 }

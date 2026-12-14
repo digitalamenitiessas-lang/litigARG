@@ -55,9 +55,12 @@ export function tribunalDe(caso: Pick<Caso, "fuero" | "tribunal">): string {
   return caso.tribunal === "jurado" ? "Tribunal del Jurado" : "Tribunal de Sentencia";
 }
 
-/** Qué adapta la simulación respecto del procedimiento salvadoreño vigente. Se muestra al preparar el caso y se le informa a la IA. En Argentina devuelve "". */
-export function notaProcesal(caso: Pick<Caso, "fuero" | "tribunal">): string {
-  if (!ES_SV) return "";
+/** Qué adapta la simulación respecto del procedimiento vigente, o qué regla propia tiene el código del caso. Se muestra al preparar el caso y se le informa a la IA. En Argentina, solo los casos del Código Procesal Penal Federal tienen nota. */
+export function notaProcesal(caso: Pick<Caso, "fuero" | "tribunal" | "codigoProcesal">): string {
+  if (!ES_SV)
+    return caso.fuero === "penal" && caso.codigoProcesal === "CPPF"
+      ? "Código Procesal Penal Federal (sistema acusatorio): la prueba vale si se produce en la audiencia; las actas de la investigación no reemplazan al testigo (art. 289). Los jueces no preguntan: solo piden aclaraciones (art. 297). En la discusión final hay réplica y la última palabra es de la defensa (art. 302)."
+      : "";
   if (caso.fuero === "laboral")
     return "Adaptación didáctica: en el proceso laboral salvadoreño el juez conduce el interrogatorio de los testigos y cada parte puede hacer hasta tres preguntas por punto (art. 410 CT). Esta audiencia usa el interrogatorio directo y el contrainterrogatorio del CPCM, con alegatos orales, para entrenar la litigación.";
   if (caso.fuero === "civil")

@@ -2,6 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useState } from "react";
+import { SistemaAcusatorio } from "@/components/acusatorio";
 import { Encabezado, Solapa, cx } from "@/components/ui";
 import { FUEROS } from "@/lib/casos";
 import { motivoProcede } from "@/lib/catalogo";
@@ -14,12 +15,18 @@ import { etiquetaNorma } from "@/lib/normas";
 import { MOTIVOS_LISTA } from "@/lib/procedimiento";
 import { NIVELES } from "@/lib/rubrica";
 import { useStore } from "@/lib/store";
-import type { Fuero } from "@/lib/types";
+import type { CodigoProcesalPenal, Fuero } from "@/lib/types";
 
 const SECCIONES = [
   { id: "objeciones", nombre: "Objeciones" },
+  ...(ES_SV ? [] : [{ id: "acusatorio", nombre: "Sistema acusatorio" }]),
   { id: "rubrica", nombre: "Cómo se evalúa" },
   { id: "glosario", nombre: "Glosario" },
+];
+
+const CODIGOS: { id: CodigoProcesalPenal; nombre: string }[] = [
+  { id: "CPPTuc", nombre: "CPP Tucumán" },
+  { id: "CPPF", nombre: "CPP Federal" },
 ];
 
 /** Material de consulta del estudiante: las reglas del interrogatorio con su fundamento, la rúbrica y el glosario. */
@@ -27,6 +34,8 @@ export default function Guia() {
   const cat = useCatalogo();
   const fueroPerfil = useStore((s) => s.perfil?.fueros[0]);
   const [fuero, setFuero] = useState<Fuero>(fueroPerfil ?? "penal");
+  const [codigo, setCodigo] = useState<CodigoProcesalPenal>("CPPTuc");
+  const federal = !ES_SV && fuero === "penal" && codigo === "CPPF";
   const [busqueda, setBusqueda] = useState("");
 
   const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -58,7 +67,9 @@ export default function Guia() {
               pide reformular la pregunta.
               {ES_SV
                 ? " Contra lo resuelto procede revocatoria."
-                : fuero === "penal" && " En el juicio penal de Tucumán, la objeción se plantea indicando el motivo y contra lo resuelto procede reposición (arts. 285 y 273 CPP Tucumán)."}
+                : federal
+                  ? " En el juicio penal federal, la objeción se plantea indicando el motivo y el tribunal resuelve en el acto o después de oír a la contraparte (art. 297 CPPF)."
+                  : fuero === "penal" && " En el juicio penal de Tucumán, la objeción se plantea indicando el motivo y contra lo resuelto procede reposición (arts. 285 y 273 CPP Tucumán)."}
             </p>
           </div>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Fundamento según la materia">
@@ -76,6 +87,23 @@ export default function Guia() {
                 {FUEROS[f].nombre}
               </button>
             ))}
+            {!ES_SV && fuero === "penal" && (
+              <div className="flex w-full justify-end gap-1 sm:w-auto" role="group" aria-label="Código procesal penal">
+                {CODIGOS.map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => setCodigo(c.id)}
+                    aria-pressed={codigo === c.id}
+                    className={cx(
+                      "rounded-md px-2.5 py-1 text-[12.5px] transition-colors",
+                      codigo === c.id ? "bg-violeta/15 font-semibold text-papel" : "text-niebla hover:text-papel",
+                    )}
+                  >
+                    {c.nombre}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </header>
 
@@ -83,7 +111,7 @@ export default function Guia() {
           {MOTIVOS_LISTA.map((m) => {
             const motivo = cat.motivos[m];
             const ej = EJEMPLOS_OBJECION[m];
-            const f = fundamentoObjecion(fuero, m, cat.normasPorId);
+            const f = fundamentoObjecion(fuero, m, cat.normasPorId, codigo);
             const enContra = motivoProcede(cat, m, "contra");
             const enDirecto = motivoProcede(cat, m, "directo");
             return (
@@ -115,7 +143,10 @@ export default function Guia() {
                 <p className="mt-2 text-[13px] text-niebla">{ej.porque}</p>
 
                 <div className="mt-4 border-t border-linea/60 pt-3">
-                  <p className="text-[12px] font-semibold text-violeta-claro">Fundamento en materia {FUEROS[fuero].nombre.toLowerCase()}</p>
+                  <p className="text-[12px] font-semibold text-violeta-claro">
+                    Fundamento en materia {FUEROS[fuero].nombre.toLowerCase()}
+                    {federal && " federal"}
+                  </p>
                   {f.normas.map((n) => (
                     <p key={n.id} className="mt-1.5 text-[13px] leading-snug">
                       <span className="font-semibold text-manila">{etiquetaNorma(n)}</span> <span className="text-niebla">· {n.titulo}.</span> {n.sintesis}
@@ -132,7 +163,19 @@ export default function Guia() {
         ) : (
           <p className="mt-4 text-[12px] text-niebla">
             Las normas son síntesis pedagógicas. Antes de citarlas fuera del simulador, conviene verificar el texto en{" "}
-            {fuero === "penal" ? (
+            {federal ? (
+              <>
+                <a
+                  href="https://servicios.infoleg.gob.ar/infolegInternet/anexos/235000-239999/239340/texact.htm"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-celeste underline-offset-2 hover:underline"
+                >
+                  InfoLEG
+                </a>
+                . En lo penal federal, la guía sigue el Código Procesal Penal Federal (Ley 27.063, t.o. 2019).
+              </>
+            ) : fuero === "penal" ? (
               <>
                 el{" "}
                 <a href="https://www.justucuman.gov.ar/leyes-decretos" target="_blank" rel="noreferrer" className="text-celeste underline-offset-2 hover:underline">
@@ -146,6 +189,8 @@ export default function Guia() {
           </p>
         )}
       </section>
+
+      {!ES_SV && <SistemaAcusatorio />}
 
       <section id="rubrica" className="scroll-mt-20">
         <header className="max-w-2xl border-b border-linea/60 pb-3">

@@ -42,6 +42,8 @@ export type CuerpoNormativo =
   | "CPCCN"
   | "CPPN"
   | "CPPTuc"
+  | "CPPF"
+  | "LE"
   // El Salvador
   | "CT"
   | "CC"
@@ -92,6 +94,9 @@ export interface LadoCaso {
   claves: string[]; // pistas pedagógicas
 }
 
+/** LitigARG: código procesal penal de un caso. CPPTuc: Tucumán (Ley 8.933). CPPF: Código Procesal Penal Federal (Ley 27.063, t.o. 2019). */
+export type CodigoProcesalPenal = "CPPTuc" | "CPPF";
+
 export interface Caso {
   id: string;
   fuero: Fuero;
@@ -108,6 +113,10 @@ export interface Caso {
   testigos: Testigo[];
   normas: string[]; // ids de la base normativa
   origen: "curado" | "ia";
+  /** LitigARG, penal: código procesal que rige el caso. Si falta, el de Tucumán (Ley 8.933). */
+  codigoProcesal?: CodigoProcesalPenal;
+  /** Dónde tramita, si no es la justicia provincial genérica: "Justicia Federal · Paraná". Se muestra en la carátula. */
+  jurisdiccion?: string;
   /** LitigaSV, penal: quién decide. Por defecto, un Tribunal de Sentencia unipersonal; "jurado" para los delitos del art. 52 CPP (por ejemplo, lesiones). */
   tribunal?: "sentencia" | "jurado";
   /** Teoría del caso de cada parte en proposiciones fácticas. Si falta, se deriva de los controvertidos. */

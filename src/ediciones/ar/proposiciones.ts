@@ -447,4 +447,95 @@ export const PROPOSICIONES: Record<string, Teorias> = {
       },
     ],
   },
+
+  "romero-ruta12": {
+    A: [
+      {
+        id: "A1",
+        texto: "Romero transportaba casi tres kilos de marihuana detrás de su asiento.",
+        controvertido: 0,
+        fuentes: [
+          t("godoy", 3, "tres paquetes; narcotest positivo"),
+          doc("D1", "mochila detrás del asiento del conductor"),
+          t("quiroga", 0, "2.870 g de sustancia compactada"),
+          t("quiroga", 1, "es marihuana, con THC"),
+        ],
+        riesgos: [
+          riesgo("godoy", 0, "abrió la mochila antes de que llegara el testigo"),
+          riesgo("quiroga", 0, "precinto 00415 contra 00451 del acta"),
+        ],
+        normas: [n("LE-5incc", "transportar estupefacientes se pena con 4 a 15 años de prisión")],
+      },
+      {
+        id: "A2",
+        texto: "Romero sabía lo que llevaba.",
+        controvertido: 0,
+        fuentes: [
+          t("godoy", 1, "estaba muy nervioso"),
+          t("quiroga", 2, "el compactado es propio del transporte para la venta"),
+          doc("D4", "el reglamento obliga a avisar los objetos olvidados"),
+          admite("sosa", 0, "Romero no avisó a la base"),
+        ],
+        riesgos: [riesgo("godoy", 1, "revisó la mochila solo por el nerviosismo")],
+        normas: [],
+        porque: "El conocimiento no se ve: se prueba con indicios de la conducta.",
+      },
+      {
+        id: "A3",
+        texto: "No hay ningún pasajero que explique la mochila.",
+        controvertido: 1,
+        fuentes: [
+          doc("D3", "el viaje figura terminado a las 21:20"),
+          admite("sosa", 1, "el sistema registra lo que marca el chofer"),
+          admite("sosa", 2, "el pasajero no aparece y nadie lo vio"),
+        ],
+        riesgos: [riesgo("godoy", 3, "no consultó a la remisería")],
+        normas: [],
+        porque: "Si la mochila no era de un pasajero, era del conductor.",
+      },
+    ],
+    B: [
+      {
+        id: "B1",
+        texto: "La mochila era de un pasajero que Romero levantó en la terminal.",
+        controvertido: 1,
+        fuentes: [
+          t("sosa", 0, "viaje desde la terminal a las 21:05"),
+          doc("D3", "registro del viaje del móvil 14"),
+          admite("godoy", 2, "Romero dijo de entrada que era de un pasajero"),
+          t("sosa", 4, "vive en Crespo y vuelve a casa por la ruta"),
+        ],
+        riesgos: [riesgo("sosa", 0, "no avisó a la base del objeto olvidado"), riesgo("sosa", 2, "el pasajero no aparece")],
+        normas: [n("CPPF-11", "la duda favorece al imputado")],
+      },
+      {
+        id: "B2",
+        texto: "Nada prueba que Romero supiera qué había en la mochila.",
+        controvertido: 0,
+        fuentes: [
+          admite("quiroga", 1, "no se buscaron huellas"),
+          t("sosa", 2, "el segundo teléfono es el de la remisería"),
+          t("sosa", 3, "cuatro años de trabajo sin problemas"),
+          admite("godoy", 1, "revisó la mochila por el nerviosismo"),
+        ],
+        riesgos: [riesgo("sosa", 3, "es su encargada y le tiene aprecio")],
+        normas: [n("CPPF-3", "nadie puede ser tratado como culpable sin pruebas legítimas")],
+      },
+      {
+        id: "B3",
+        texto: "El procedimiento no garantiza que la droga analizada sea la de la mochila.",
+        controvertido: 2,
+        fuentes: [
+          admite("godoy", 0, "abrió la mochila antes de que llegara el testigo"),
+          admite("quiroga", 0, "precinto 00415 contra 00451"),
+          admite("quiroga", 2, "no sabe quién manipuló los elementos"),
+        ],
+        riesgos: [],
+        normas: [
+          n("CPPF-157", "la cadena de custodia debe resguardar la identidad de la prueba"),
+          n("CPPF-138", "la requisa sin orden exige circunstancias previas objetivas"),
+        ],
+      },
+    ],
+  },
 };

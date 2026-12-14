@@ -35,6 +35,14 @@ export const GLOSARIO: Entrada[] = [
   e("proposición fáctica", /proposici[óo]n(es)? f[áa]cticas?/i, "Afirmación concreta de un hecho que, si se prueba, satisface un elemento de la norma invocada. La teoría del caso se arma con ellas."),
   e("reposición", /reposici[óo]n/i, "Recurso para que el mismo tribunal revise lo que acaba de resolver. En el juicio penal de Tucumán es la vía contra las decisiones de quien preside, como la que resuelve una objeción (art. 273 CPP Tucumán)."),
   e("impugnar al testigo", /impugn\w*/i, "Mostrarle al tribunal que el testigo no es confiable: contradicciones, interés en el caso, mala percepción."),
+  e("sistema acusatorio", /sistema acusatorio|acusatori[oa]/i, "Proceso penal en el que el fiscal investiga y acusa, la defensa contradice y el juez decide sin investigar. La prueba se produce en audiencias orales y públicas."),
+  e("legajo", /\blegajos?\b/i, "En el sistema acusatorio no hay expediente: cada parte arma su legajo con la prueba que reúne. El tribunal de juicio solo conoce lo que se produce en la audiencia."),
+  e("juez de garantías", /juez(a)? de garant[íi]as/i, "Controla la investigación del fiscal y resguarda los derechos del imputado, pero no investiga."),
+  e("control de la acusación", /control de (la )?acusaci[óo]n/i, "Audiencia previa al juicio en la que se discute la acusación, se depura la prueba y se decide si el caso va a juicio."),
+  e("cesura", /cesura/i, "División del juicio en dos etapas: primero se decide la responsabilidad y, si hay veredicto de culpabilidad, después la pena (art. 283 CPPF)."),
+  e("réplica", /r[ée]plicas?\b/i, "Breve respuesta al alegato de la contraparte, después de la discusión final. La última palabra es de la defensa (art. 302 CPPF)."),
+  e("cadena de custodia", /cadena de custodia/i, "Registro de quién tuvo cada elemento de prueba desde que se secuestró, para asegurar que es el mismo y que no se alteró."),
+  e("requisa", /requisas?\b/i, "Revisión de una persona, sus efectos o su vehículo. Sin orden judicial solo procede ante circunstancias previas y objetivas (art. 138 CPPF)."),
 ];
 
 export interface Fragmento {

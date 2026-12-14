@@ -211,7 +211,9 @@ export const useStore = create<Estado>()(
           const evaluadas = ejercitadas ? ev.dimensiones.filter((d) => ejercitadas.includes(d.id)) : ev.dimensiones;
           const promedio = evaluadas.reduce((a, d) => a + d.puntaje, 0) / Math.max(1, evaluadas.length);
           const puntaje = Math.round(((promedio - 1) / 4) * 100);
-          const fallo = ev.sentencia.resultado === "parcial" ? 0.5 : ev.sentencia.resultado === s.parte ? 1 : 0;
+          // En penal no hay fallo parcial: la duda absuelve (por si la IA devolviera "parcial").
+          const decidido = !escena && caso.fuero === "penal" && ev.sentencia.resultado === "parcial" ? "B" : ev.sentencia.resultado;
+          const fallo = decidido === "parcial" ? 0.5 : decidido === s.parte ? 1 : 0;
           const resultado: ResumenSesion["resultado"] = escena
             ? puntaje >= 60 ? "victoria" : puntaje >= 35 ? "empate" : "derrota"
             : fallo === 1 ? "victoria" : fallo === 0 ? "derrota" : "empate";

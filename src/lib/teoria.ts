@@ -5,7 +5,7 @@
  * (se calculan una sola vez, cuando la intervención entra al acta). El estado del mapa
  * no se guarda aparte: se recalcula recorriendo el acta, así una recarga no lo altera.
  */
-import { extraerCitas, normalizar, similitud } from "./analisis";
+import { extraerCitas, formaPregunta, normalizar, similitud } from "./analisis";
 import { V, mayuscula } from "./edicion";
 import { construirPasos } from "./procedimiento";
 import { PROPOSICIONES } from "./proposiciones";
@@ -131,6 +131,8 @@ export function toquesRespuesta(caso: Caso, paso: Examen, pregunta: string, resp
   const t = caso.testigos.find((x) => x.id === paso.testigoId);
   if (!t) return [];
   const h = hechos ?? hechosPorSimilitud(caso, t, paso, pregunta, respuesta);
+  // En el directo, lo que se obtiene con una pregunta sugestiva lo dijo quien pregunta: no acredita.
+  const sugerida = paso.tipo === "directo" && formaPregunta(pregunta) === "sugestiva";
   const quien = apellido(t.nombre);
   const toques: Toque[] = [];
 
@@ -138,7 +140,7 @@ export function toquesRespuesta(caso: Caso, paso: Examen, pregunta: string, resp
     for (const p of proposicionesDe(caso, parte)) {
       p.fuentes.forEach((f, i) => {
         if (f.testigo !== t.id) return;
-        if (f.sabe !== undefined && h.revela.includes(f.sabe)) toques.push({ parte, prop: p.id, efecto: "produce", fuente: i, nota: `${quien}: «${f.dato}»` });
+        if (f.sabe !== undefined && h.revela.includes(f.sabe) && !sugerida) toques.push({ parte, prop: p.id, efecto: "produce", fuente: i, nota: `${quien}: «${f.dato}»` });
         if (f.debilidad !== undefined && h.admite.includes(f.debilidad))
           toques.push({ parte, prop: p.id, efecto: "produce", fuente: i, nota: `${quien} admitió que ${f.dato}` });
       });
@@ -215,12 +217,14 @@ function calcular(e: Omit<EstadoProp, "fuerza" | "maximo" | "estado">): Pick<Est
     else if (x.estado === "impugnada") fuerza += 1;
   }
   fuerza -= Math.max(0, e.impugnaciones.length - 1) + e.contradicciones.length;
-  const testimonial = e.fuentes.some((x) => !x.f.documento && x.estado !== "pendiente") || e.impugnaciones.length > 0 || e.contradicciones.length > 0;
+  // Solo cae lo que se desacreditó: que la contraparte sostenga lo contrario deja la proposición discutida, no caída.
+  const atacada = e.impugnaciones.length > 0;
+  const testimonial = e.fuentes.some((x) => !x.f.documento && x.estado !== "pendiente") || atacada || e.contradicciones.length > 0;
   const umbral = Math.max(3, Math.ceil(maximo / 2));
   let estado: EstadoProposicion;
-  if (e.p.enAlegato) estado = e.alegada ? (fuerza >= 1 ? "acreditada" : "fragil") : testimonial && fuerza <= 0 ? "caida" : "pendiente";
+  if (e.p.enAlegato) estado = e.alegada ? (fuerza >= 1 ? "acreditada" : "fragil") : atacada && fuerza <= 0 ? "caida" : "pendiente";
   else if (!testimonial) estado = "pendiente";
-  else if (fuerza <= 0) estado = "caida";
+  else if (fuerza <= 0) estado = atacada ? "caida" : "fragil";
   else if (fuerza >= umbral) estado = "acreditada";
   else estado = "fragil";
   return { fuerza, maximo, estado };
@@ -327,7 +331,7 @@ export function estadoTeoria(caso: Caso, parte: Parte, acta: EntradaActa[], plan
 /** Cómo se nombra un movimiento: el estado al que llegó, leído contra el anterior y el signo del golpe. */
 export function rotuloMovimiento(estado: EstadoProposicion, signo: 1 | -1 | 0, previo: EstadoProposicion): string {
   if (estado === "acreditada") return signo < 0 ? "Resiste el ataque" : previo !== "acreditada" ? "Se acreditó" : "Acreditada";
-  if (estado === "fragil") return signo < 0 && previo === "acreditada" ? "Se debilitó" : "Frágil";
+  if (estado === "fragil") return signo < 0 ? (previo === "acreditada" ? "Se debilitó" : "Discutida") : "Frágil";
   if (estado === "caida") return "Caída";
   return "Pendiente";
 }

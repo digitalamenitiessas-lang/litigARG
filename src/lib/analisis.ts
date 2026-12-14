@@ -61,7 +61,9 @@ const ALIAS: [RegExp, CuerpoNormativo][] = segun<[RegExp, CuerpoNormativo][]>(
     [/^(cn|constitución nacional|constitucion nacional|constitución)$/i, "CN"],
     [/^(cpccn|código procesal civil y comercial( de la nación)?|código procesal civil)$/i, "CPCCN"],
     [/^(cpp (de )?tucum[áa]n|c[óo]digo procesal penal de tucum[áa]n|ley 8\.?933)$/i, "CPPTuc"],
+    [/^(cppf|c[óo]digo procesal penal federal|ley 27\.?063)$/i, "CPPF"],
     [/^(cppn|código procesal penal( de la nación)?)$/i, "CPPN"],
+    [/^(ley 23\.?737|ley de estupefacientes)$/i, "LE"],
     [/^(cadh|convención americana( sobre derechos humanos)?|pacto de san josé de costa rica)$/i, "CADH"],
   ],
   [
@@ -81,13 +83,13 @@ const ALIAS: [RegExp, CuerpoNormativo][] = segun<[RegExp, CuerpoNormativo][]>(
 
 // Más largas primero: en El Salvador, "Pr. Pn." antes que "Pn.", "CPCM" y "CPP" antes que "CP".
 const CUERPO_RE = segun(
-  "CPP (?:de )?Tucum[áa]n|C[óo]digo Procesal Penal de Tucum[áa]n|Ley 8\\.?933|LCT|Ley de Contrato de Trabajo|Ley 20\\.?744|CCyCN|CCC|C[óo]digo Civil y Comercial(?: de la Naci[óo]n)?|Ley 24\\.?449|Ley (?:Nacional )?de Tr[áa]nsito|LNT|Ley 24\\.?240|LDC|Ley de Defensa del Consumidor|CP|C[óo]digo Penal|CN|Constituci[óo]n(?: Nacional)?|CPCCN|C[óo]digo Procesal Civil(?: y Comercial)?(?: de la Naci[óo]n)?|CPPN|C[óo]digo Procesal Penal(?: de la Naci[óo]n)?|CADH|Convenci[óo]n Americana(?: sobre Derechos Humanos)?",
+  "CPP (?:de )?Tucum[áa]n|C[óo]digo Procesal Penal de Tucum[áa]n|Ley 8\\.?933|CPPF|C[óo]digo Procesal Penal Federal|Ley 27\\.?063|Ley 23\\.?737|Ley de Estupefacientes|LCT|Ley de Contrato de Trabajo|Ley 20\\.?744|CCyCN|CCC|C[óo]digo Civil y Comercial(?: de la Naci[óo]n)?|Ley 24\\.?449|Ley (?:Nacional )?de Tr[áa]nsito|LNT|Ley 24\\.?240|LDC|Ley de Defensa del Consumidor|CP|C[óo]digo Penal|CN|Constituci[óo]n(?: Nacional)?|CPCCN|C[óo]digo Procesal Civil(?: y Comercial)?(?: de la Naci[óo]n)?|CPPN|C[óo]digo Procesal Penal(?: de la Naci[óo]n)?|CADH|Convenci[óo]n Americana(?: sobre Derechos Humanos)?",
   "Constituci[óo]n(?: de la Rep[úu]blica)?(?: de El Salvador)?|Cn|C[óo]digo Procesal Civil y Mercantil|CPCM|C\\.?\\s?Pr\\.?\\s?C\\.?\\s?M|C[óo]digo Procesal Penal|C\\.?\\s?Pr\\.?\\s?Pn|Pr\\.?\\s?Pn|CPP|C[óo]digo Penal|C\\.?\\s?Pn|Pn|C[óo]digo de Trabajo|C\\.?\\s?T|C[óo]digo Civil|C\\.?\\s?C|Ley de Protecci[óo]n al Consumidor|LPC|Ley de Transporte Terrestre(?:, Tr[áa]nsito y Seguridad Vial)?|Ley de Tr[áa]nsito|LTTTSV|Ley de Procedimientos Especiales sobre Accidentes de Tr[áa]nsito|LPEAT|Ley de Reparaci[óo]n por Da[ñn]o Moral|LRDM|CP|CADH|Convenci[óo]n Americana(?: sobre Derechos Humanos)?",
 );
 
-// Inciso del artículo. Argentina: "inc. 6". El Salvador también admite "num. 2", "ord. 3º", "lit. a)" y "causal".
+// Inciso del artículo. Argentina: "inc. 6" o "inc. c" (Ley 23.737). El Salvador también admite "num. 2", "ord. 3º", "lit. a)" y "causal".
 const INCISO = segun(
-  "(?:\\s*inc(?:iso|\\.)?\\s*\\d+)?",
+  "(?:\\s*inc(?:iso|\\.)?\\s*(?:\\d+|[a-z](?![a-záéíóúñ])\\)?))?",
   "(?:\\s*(?:inc(?:iso|\\.)?|n[úu]m(?:eral|\\.)?|ord(?:inal|\\.)?|lit(?:eral|\\.)?|causal)\\s*(?:\\d+(?:\\.?[ºª°])?|[a-z](?![a-záéíóúñ])\\)?))?",
 );
 

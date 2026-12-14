@@ -449,10 +449,12 @@ export function demoEvaluacion(input: {
   const ajuste = teoria ? 8 * (acreditadas.length - caidas.length) - 4 * (n - acreditadas.length - caidas.length) : 0;
   const favorFinal = favor + ajuste;
   const otra: Parte = input.parteUsuario === "A" ? "B" : "A";
-  const resultado: "A" | "B" | "parcial" = favorFinal > 12 ? input.parteUsuario : favorFinal < -12 ? otra : "parcial";
+  const penal = input.caso.fuero === "penal";
+  // En penal no hay fallo parcial: si la acusación no alcanza la certeza, se absuelve.
+  const resultado: "A" | "B" | "parcial" = favorFinal > 12 ? input.parteUsuario : favorFinal < -12 ? otra : penal ? "B" : "parcial";
   const f = FUEROS[input.caso.fuero];
   const juez = juezPorId(input.juezId);
-  const penal = input.caso.fuero === "penal";
+  const duda = input.caso.normas.includes("CPPF-11") ? "art. 11 CPPF" : input.caso.normas.includes("CPPN-3") ? "art. 3 CPPN" : "";
   const jurado = ES_SV && penal && input.caso.tribunal === "jurado";
   const decision = penal
     ? resultado === "A"
@@ -482,7 +484,7 @@ export function demoEvaluacion(input: {
       }`
     : "";
   const encabezado = `${f.audiencia}, ${input.caso.caratula}.`;
-  // El jurado y el fallo penal solo existen en la edición de El Salvador.
+  // El jurado solo existe en la edición de El Salvador; cada edición redacta su fallo penal.
   const sentencia = jurado
     ? `${encabezado} Concluida la deliberación, el presidente del jurado lee el veredicto: por mayoría de votos, el jurado declara a ${input.caso.partes.B.nombre} ${resultado === "A" ? "culpable" : "inocente"} del delito que se le imputa. El jurado decide por íntima convicción y no expresa sus razones; ${conArticulo(juez.nombre)} dictará la sentencia ${resultado === "A" ? "después de oír a las partes sobre la pena" : "absolutoria"}.${hechos ? ` Lectura docente de la prueba:${hechos}` : ""} (Resolución generada en modo demostración.)`
     : ES_SV && penal
@@ -491,7 +493,13 @@ export function demoEvaluacion(input: {
             ? "La valoración conjunta de la prueba, según las reglas de la sana crítica, permite tener por acreditada la acusación con la certeza que exige una condena."
             : "La prueba no alcanzó la certeza necesaria para condenar: en caso de duda se resuelve lo más favorable al imputado (art. 7 CPP)."
         } (Resolución generada en modo demostración.)`
-      : `${encabezado} Oídas las partes y producida la prueba, ${conArticulo(juez.nombre)} resuelve ${decision}${decision.endsWith(".") ? "" : "."}${hechos} ${
+      : penal
+        ? `${encabezado} Oídas las partes y producida la prueba, ${conArticulo(juez.nombre)} resuelve ${decision}.${hechos} ${
+            resultado === "A"
+              ? "La valoración conjunta de la prueba, conforme las reglas de la sana crítica, permite tener por acreditada la acusación con la certeza que exige una condena."
+              : `La prueba no alcanzó la certeza que exige una condena: en caso de duda se está a lo más favorable al imputado${duda ? ` (${duda})` : ""}.`
+          } (Resolución generada en modo demostración.)`
+        : `${encabezado} Oídas las partes y producida la prueba, ${conArticulo(juez.nombre)} resuelve ${decision}${decision.endsWith(".") ? "" : "."}${hechos} ${
           resultado === "parcial"
             ? "La prueba rendida no permitió formar convicción plena sobre todos los hechos controvertidos, por lo que la pretensión prospera solo en la medida de lo acreditado."
             : `La valoración conjunta de la prueba, ${segun("conforme", "según")} las reglas de la sana crítica, favorece la posición de la ${f.partes[resultado].toLowerCase()}.`

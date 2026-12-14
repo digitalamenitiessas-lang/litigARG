@@ -5,7 +5,8 @@ import type { CuerpoNormativo, Norma } from "../../lib/types";
  * Base normativa verificable. Cada entrada es una síntesis pedagógica fiel del
  * artículo, no una transcripción literal: la interfaz lo aclara y remite al
  * texto oficial (InfoLEG / SAIJ; el CPP de Tucumán, en el sitio del Poder Judicial de
- * Tucumán). Ampliarla es agregar entradas acá.
+ * Tucumán). El CPPF se sintetizó del texto ordenado 2019 (Decreto 118/2019) y del texto
+ * actualizado de la Ley 27.063 en InfoLEG (diciembre de 2026). Ampliarla es agregar entradas acá.
  */
 export const CUERPOS: Record<string, { nombre: string; ley: string }> = {
   LCT: { nombre: "Ley de Contrato de Trabajo", ley: "Ley 20.744" },
@@ -17,6 +18,8 @@ export const CUERPOS: Record<string, { nombre: string; ley: string }> = {
   CPCCN: { nombre: "Código Procesal Civil y Comercial de la Nación", ley: "Ley 17.454" },
   CPPN: { nombre: "Código Procesal Penal de la Nación", ley: "Ley 23.984" },
   CPPTuc: { nombre: "Código Procesal Penal de Tucumán", ley: "Ley 8.933" },
+  CPPF: { nombre: "Código Procesal Penal Federal", ley: "Ley 27.063 (t.o. 2019)" },
+  LE: { nombre: "Ley de Estupefacientes", ley: "Ley 23.737" },
   CADH: { nombre: "Convención Americana sobre Derechos Humanos", ley: "art. 75 inc. 22 CN" },
 };
 
@@ -152,6 +155,50 @@ export const NORMAS: Norma[] = [
   n("CPPTuc", "285", "Interrogatorio de testigos y peritos",
     "El testigo relata lo que sabe del hecho y luego lo interrogan y contrainterrogan las partes; los jueces no preguntan. En el examen directo no se admiten preguntas sugestivas, salvo con el testigo hostil, y nunca preguntas engañosas, repetitivas, ambiguas o que coaccionen al testigo. Se lo puede confrontar con sus declaraciones previas. Las partes objetan indicando el motivo y el tribunal resuelve en el acto o después de oír a la contraparte."),
 
+  // ---------------- Procesal penal federal (Ley 27.063, t.o. 2019: sistema acusatorio) ----------------
+  n("CPPF", "2", "Principios del proceso acusatorio",
+    "Durante todo el proceso rigen la igualdad entre las partes, la oralidad, la publicidad, la contradicción, la concentración, la inmediación, la simplicidad, la celeridad y la desformalización. Las audiencias son públicas, salvo las excepciones del código."),
+  n("CPPF", "3", "Principio de inocencia",
+    "Nadie puede ser considerado ni tratado como culpable hasta que una sentencia firme, dictada en base a pruebas legítimamente obtenidas, desvirtúe su estado de inocencia. El imputado no debe ser presentado como culpable."),
+  n("CPPF", "9", "Separación de funciones",
+    "Los fiscales no pueden realizar actos propiamente jurisdiccionales y los jueces no pueden realizar actos de investigación ni impulsar la persecución penal."),
+  n("CPPF", "10", "Apreciación de la prueba",
+    "Los jueces valoran la prueba según la sana crítica racional: lógica, conocimientos científicos y máximas de la experiencia. La prueba solo vale si se obtuvo e incorporó conforme a la Constitución, los tratados y el código."),
+  n("CPPF", "11", "In dubio pro imputado",
+    "En caso de duda, se está a lo más favorable para el imputado. La inobservancia de una garantía no puede hacerse valer en su perjuicio."),
+  n("CPPF", "135", "Reglas sobre la prueba",
+    "La fiscalía recolecta la prueba con objetividad y lealtad procesal; las demás partes pueden recolectar la suya y la defensa lleva su propio legajo. Los jueces no pueden incorporar prueba de oficio. Solo se admite la prueba pertinente, útil y no sobreabundante."),
+  n("CPPF", "138", "Requisa sin orden judicial",
+    "Solo procede sin orden del juez si concurren circunstancias previas que, razonable y objetivamente, permitan presumir que se ocultan cosas relacionadas con un delito; si no es posible esperar la orden por peligro cierto de perder la prueba, y si se practica en la vía pública o en un lugar de acceso público. Se labra un acta con los motivos y se comunica de inmediato a la fiscalía."),
+  n("CPPF", "157", "Cadena de custodia",
+    "Para asegurar los elementos de prueba se establece una cadena de custodia que resguarda su identidad, estado y conservación. Se identifica a todas las personas que tuvieron contacto con ellos, que responden por su intervención."),
+  n("CPPF", "283", "Juicio en dos etapas",
+    "En la primera etapa se determina la existencia del hecho, su calificación y la responsabilidad del acusado. Si hay veredicto de culpabilidad, en la segunda se determina la pena, su modalidad y lugar de cumplimiento."),
+  n("CPPF", "288", "Oralidad",
+    "Toda intervención en el debate es oral. Los jueces resuelven y fundan verbalmente, y no admiten argumentaciones ni peticiones por escrito durante la audiencia; las partes pueden usar notas para ayudar a su memoria."),
+  n("CPPF", "289", "Excepciones a la oralidad",
+    "Solo se incorporan por lectura o exhibición el anticipo jurisdiccional de prueba, la prueba documental o de informes y las certificaciones, y las declaraciones previas de quien no puede declarar en el juicio por un motivo difícil de superar. Toda otra lectura no tiene valor, salvo para mostrar un documento al testigo o perito y facilitar su memoria, con autorización de los jueces. Se valoran los dichos de la audiencia."),
+  n("CPPF", "290", "Dirección del debate",
+    "Quien preside dirige la audiencia, modera la discusión y los interrogatorios e impide las intervenciones impertinentes, sin coartar la acusación ni la amplitud de la defensa. Puede fijar tiempos máximos iguales para todas las partes."),
+  n("CPPF", "294", "Apertura del juicio oral",
+    "Abierto el juicio, la fiscalía y la querella explican la acusación, los hechos, la prueba que van a producir y la calificación legal; luego la defensa presenta su caso. No se puede leer la acusación ni la presentación de la defensa."),
+  n("CPPF", "296", "Recepción de pruebas",
+    "La prueba se recibe en el orden que acuerden las partes; si no hay acuerdo, primero la de la fiscalía, luego la de la querella y por último la de la defensa. Cada parte decide el orden en que presenta la suya."),
+  n("CPPF", "297", "Interrogatorio",
+    "Interroga primero la parte que ofreció al testigo o perito; no hay nuevo interrogatorio después del contraexamen, salvo por información novedosa. En el examen directo no se admiten preguntas sugestivas, salvo con el testigo hostil; en el contraexamen se puede confrontar al testigo con sus propios dichos o con otras versiones. Nunca se admiten preguntas engañosas, repetitivas, ambiguas o destinadas a coaccionar. Se objeta indicando el motivo y los jueces resuelven en el acto si el exceso es manifiesto, o después de oír a la contraparte. Los jueces no preguntan: solo piden aclaraciones."),
+  n("CPPF", "299", "Peritos",
+    "Los peritos presentan sus conclusiones oralmente; pueden consultar sus informes y usar elementos auxiliares para explicar las operaciones que realizaron."),
+  n("CPPF", "300", "Otros medios de prueba",
+    "Los documentos se leen y exhiben indicando su origen; los objetos secuestrados se exhiben para su reconocimiento por testigos, peritos o el imputado. Las partes alegan y el juez resuelve solo sobre la prueba producida en el debate."),
+  n("CPPF", "302", "Discusión final",
+    "Terminada la prueba alegan la fiscalía, la querella, el actor civil, la defensa y el civilmente demandado, en ese orden, sin leer memoriales. Todas las partes pueden replicar, pero la última palabra es de la defensa. Cada alegato termina con peticiones concretas. Por último, el imputado puede decir lo que quiera."),
+  n("CPPF", "307", "Correlación entre acusación y sentencia",
+    "La sentencia no puede dar por acreditados hechos distintos de los de la acusación ni cambiar la calificación, salvo en beneficio del imputado y si fue debatida. No puede imponer una pena más grave que la pedida, y debe absolver si los acusadores lo piden."),
+
+  // ---------------- Estupefacientes ----------------
+  n("LE", "5 inc. c", "Comercio, almacenamiento y transporte de estupefacientes",
+    "Se reprime con prisión de cuatro a quince años y multa a quien, sin autorización o con destino ilegítimo, comercie con estupefacientes, los tenga con fines de comercialización, los distribuya, los dé en pago, los almacene o los transporte."),
+
   // ---------------- Procesal civil (supletorio) ----------------
   n("CPCCN", "377", "Carga de la prueba",
     "Incumbe la carga de la prueba a la parte que afirme la existencia de un hecho controvertido. Cada parte debe probar el presupuesto de hecho de la norma que invoca como fundamento de su pretensión, defensa o excepción."),
@@ -177,6 +224,8 @@ const SIGLA: Partial<Record<CuerpoNormativo, string>> = {
   CPCCN: "CPCCN",
   CPPN: "CPPN",
   CPPTuc: "CPP Tucumán",
+  CPPF: "CPPF",
+  LE: "Ley 23.737",
   CADH: "CADH",
 };
 

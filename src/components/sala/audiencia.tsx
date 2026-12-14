@@ -874,6 +874,9 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
       : undefined;
   const ultimas = new Set(sesion.acta.slice(-3).map((e) => e.id));
   const recientes = new Set(mapa.filter((e) => e.historia.length && ultimas.has(e.historia.at(-1)!.entradaId)).map((e) => e.p.id));
+  const pendientesTestigo = examen
+    ? mapa.flatMap((e) => e.fuentes.filter((x) => x.f.testigo === examen.testigoId && x.estado === "pendiente").map((x) => ({ numero: e.numero, dato: x.f.dato })))
+    : [];
   const apuntada = turnoPropio && examen && borrador ? apuntaA(caso, sesion.parte, examen, borrador, sesion.plan)?.numero ?? null : null;
   const cubiertas =
     turnoPropio && paso?.kind === "alegato" && guiado
@@ -1073,7 +1076,8 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
         ))}
       </div>
 
-      <div className="relative grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(380px,34%)_minmax(0,1fr)] 2xl:grid-cols-[minmax(440px,30%)_minmax(0,1fr)]">
+      {/* En pantallas grandes, la sala (acta y turno) ocupa la columna principal y el mapa la acompaña al costado. */}
+      <div className="relative grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(360px,42%)] 2xl:grid-cols-[minmax(0,1fr)_minmax(460px,38%)]">
         {/* En la sala: lo que se dice, la objeción y tu turno. */}
         <p className="sr-only" aria-live="polite">
           {anuncio}
@@ -1230,6 +1234,7 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
               onCambiarOral={(v) => setAjustes({ modoOral: v })}
               onEnviar={(t) => void enviarPregunta(t)}
               onTerminar={() => terminarExamen()}
+              pendientes={pendientesTestigo}
               pista={pistaIA}
             />
           )}

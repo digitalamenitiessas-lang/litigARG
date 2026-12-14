@@ -8,7 +8,7 @@ import { patronesActivos, rivalRecomendado, rivalesDesbloqueados } from "@/lib/a
 import { formaPregunta } from "@/lib/analisis";
 import { FUEROS } from "@/lib/casos";
 import { contextoCatedra } from "@/lib/catalogo";
-import { ES_SV, V, mayuscula } from "@/lib/edicion";
+import { V, mayuscula } from "@/lib/edicion";
 import type { RevisionPlan } from "@/lib/ia/plan";
 import { escenasDisponibles, nuevaSesion } from "@/lib/motor";
 import { useCatalogo } from "@/lib/catedra";
@@ -163,8 +163,9 @@ export function Preparacion({ caso, rivalSugerido, escenaSugerida }: { caso: Cas
       <Link href="/casos" className="tactil inline-flex items-center gap-2 text-sm text-niebla hover:text-papel">
         <ArrowLeft size={16} /> Volver a los casos
       </Link>
-      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div className="flex min-w-0 flex-col gap-6">
+      {/* En el celular, las elecciones van enseguida de la carátula; en pantallas grandes, a su derecha. */}
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-7 [grid-template-areas:'caratula'_'elegir'_'audiencia'] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-rows-[auto_1fr] lg:[grid-template-areas:'caratula_elegir'_'audiencia_elegir']">
+        <div className="flex min-w-0 flex-col gap-6 [grid-area:caratula]">
           <Caratula caso={caso} pila />
           <button
             type="button"
@@ -177,6 +178,8 @@ export function Preparacion({ caso, rivalSugerido, escenaSugerida }: { caso: Cas
               <span className="block text-[12.5px] text-niebla">Hechos, prueba, lo que sabe cada testigo y las normas del caso.</span>
             </span>
           </button>
+        </div>
+        <div className="min-w-0 self-start [grid-area:audiencia]">
           <section>
             <h2 className="mb-3 text-[15px] font-semibold">{formato === "escena" ? "La escena" : "Cómo va a ser la audiencia"}</h2>
             {formato === "escena" && escenaElegida ? (
@@ -200,11 +203,11 @@ export function Preparacion({ caso, rivalSugerido, escenaSugerida }: { caso: Cas
                 })}
               </ol>
             )}
-            {ES_SV && <p className="mt-3 max-w-[62ch] text-xs leading-relaxed text-niebla">{notaProcesal(caso)}</p>}
+            {notaProcesal(caso) && <p className="mt-3 max-w-[62ch] text-xs leading-relaxed text-niebla">{notaProcesal(caso)}</p>}
           </section>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-7">
+        <div className="flex min-w-0 flex-col gap-7 [grid-area:elegir]">
           <section>
             <h2 className="mb-3 text-[15px] font-semibold">Formato</h2>
             <div className="grid grid-cols-2 gap-3">
@@ -384,95 +387,6 @@ export function Preparacion({ caso, rivalSugerido, escenaSugerida }: { caso: Cas
               </div>
             )}
           </section>
-
-          {(muestraTeoria || aInterrogar.length > 0) && (
-            <section className="rounded-2xl border border-linea/70 bg-pizarra/50">
-              <button
-                onClick={() => setAbiertoPlan(!abiertoPlan)}
-                aria-expanded={abiertoPlan}
-                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
-              >
-                <span>
-                  <span className="text-[15px] font-semibold">Preparar mi estrategia</span>
-                  <span className="ml-2 text-xs text-niebla">opcional, recomendado</span>
-                  <span className="mt-0.5 block text-xs text-niebla">Lo que prepares aparece en la sala a un toque, y el evaluador mide si lo seguiste.</span>
-                </span>
-                <ChevronDown size={18} className={cx("shrink-0 text-niebla transition-transform", abiertoPlan && "rotate-180")} />
-              </button>
-              {abiertoPlan && (
-                <div className="flex flex-col gap-5 border-t border-linea/60 px-4 py-4">
-                  {muestraTeoria && (
-                    <div>
-                      <label htmlFor="teoria" className="text-sm font-semibold">
-                        Tu <ConGlosario texto="teoría del caso" /> en una frase
-                      </label>
-                      <textarea
-                        id="teoria"
-                        value={plan.teoria}
-                        onChange={(e) => setPlan({ ...plan, teoria: e.target.value })}
-                        rows={2}
-                        maxLength={400}
-                        placeholder={modo === "guiado" ? caso.partes[parte].teoria : "Qué pasó, qué lo prueba y por qué el derecho te da la razón."}
-                        className="mt-2 w-full resize-none rounded-xl border border-linea bg-pizarra px-3 py-2 text-sm outline-none placeholder:text-niebla/60 focus:border-celeste"
-                      />
-                    </div>
-                  )}
-                  {aInterrogar.map((t) => (
-                    <EditorPreguntas
-                      key={t.id}
-                      titulo={`${mayuscula(t.ofrecidoPor === parte ? V.examenDirecto : V.contraexamen)} de ${t.nombre}`}
-                      tipo={t.ofrecidoPor === parte ? "directo" : "contra"}
-                      preguntas={plan.preguntas[t.id] ?? []}
-                      onCambiar={(ps) => setPlan({ ...plan, preguntas: { ...plan.preguntas, [t.id]: ps } })}
-                      ia={
-                        revisionVigente
-                          ? {
-                              notas: revisionVigente.datos.notas.filter((n) => n.testigo === t.id),
-                              faltantes: revisionVigente.datos.faltantes.filter((x) => x.testigo === t.id),
-                              aplicar: (ps) => aplicarIA({ ...plan, preguntas: { ...plan.preguntas, [t.id]: ps } }),
-                            }
-                          : undefined
-                      }
-                    />
-                  ))}
-                  {estadoIA?.ia && (
-                    <div className="flex flex-col gap-3 border-t border-linea/60 pt-4">
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                        <BotonIA type="button" onClick={revisar} disabled={!hayPlan || revisando || ajustes.forzarDemo}>
-                          <Sparkles size={16} aria-hidden /> {revisionVigente ? "Volver a revisar con IA" : "Revisar mi estrategia con IA"}
-                        </BotonIA>
-                        {revisando ? (
-                          <PensandoIA texto="Claude está leyendo tu estrategia…" />
-                        ) : ajustes.forzarDemo ? (
-                          <span className="text-xs text-niebla">Elegiste el motor de demostración sin IA.</span>
-                        ) : !hayPlan ? (
-                          <span className="text-xs text-niebla">Escribí tu teoría o alguna pregunta y la IA te dice cómo mejorarlas.</span>
-                        ) : (
-                          !revisionVigente && <span className="text-xs text-niebla">Te marca las preguntas objetables y lo que te falta preguntar.</span>
-                        )}
-                      </div>
-                      {errorRevision && (
-                        <p role="alert" className="text-xs text-sello-claro">
-                          {errorRevision}
-                        </p>
-                      )}
-                      {revisionVigente && (
-                        <TarjetaRevision
-                          datos={revisionVigente.datos}
-                          modelo={estadoIA.modelo}
-                          desactualizada={desactualizada}
-                          teoriaActual={plan.teoria.trim()}
-                          usarTeoria={(teoria) => aplicarIA({ ...plan, teoria })}
-                          cerrar={() => setRevision(null)}
-                        />
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-            </section>
-          )}
-
         </div>
       </div>
 
@@ -488,6 +402,97 @@ export function Preparacion({ caso, rivalSugerido, escenaSugerida }: { caso: Cas
             </p>
           }
         />
+      </div>
+
+      {/* La estrategia va después de las proposiciones: primero qué hay que probar, después cómo. */}
+      <div className="mt-6">
+        {(muestraTeoria || aInterrogar.length > 0) && (
+          <section className="rounded-2xl border border-linea/70 bg-pizarra/50">
+            <button
+              onClick={() => setAbiertoPlan(!abiertoPlan)}
+              aria-expanded={abiertoPlan}
+              className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+            >
+              <span>
+                <span className="text-[15px] font-semibold">Preparar mi estrategia</span>
+                <span className="ml-2 text-xs text-niebla">opcional, recomendado</span>
+                <span className="mt-0.5 block text-xs text-niebla">Lo que prepares aparece en la sala a un toque, y el evaluador mide si lo seguiste.</span>
+              </span>
+              <ChevronDown size={18} className={cx("shrink-0 text-niebla transition-transform", abiertoPlan && "rotate-180")} />
+            </button>
+            {abiertoPlan && (
+              <div className="flex flex-col gap-5 border-t border-linea/60 px-4 py-4">
+                {muestraTeoria && (
+                  <div>
+                    <label htmlFor="teoria" className="text-sm font-semibold">
+                      Tu <ConGlosario texto="teoría del caso" /> en una frase
+                    </label>
+                    <textarea
+                      id="teoria"
+                      value={plan.teoria}
+                      onChange={(e) => setPlan({ ...plan, teoria: e.target.value })}
+                      rows={2}
+                      maxLength={400}
+                      placeholder={modo === "guiado" ? caso.partes[parte].teoria : "Qué pasó, qué lo prueba y por qué el derecho te da la razón."}
+                      className="mt-2 w-full resize-none rounded-xl border border-linea bg-pizarra px-3 py-2 text-sm outline-none placeholder:text-niebla/60 focus:border-celeste"
+                    />
+                  </div>
+                )}
+                {aInterrogar.map((t) => (
+                  <EditorPreguntas
+                    key={t.id}
+                    titulo={`${mayuscula(t.ofrecidoPor === parte ? V.examenDirecto : V.contraexamen)} de ${t.nombre}`}
+                    tipo={t.ofrecidoPor === parte ? "directo" : "contra"}
+                    preguntas={plan.preguntas[t.id] ?? []}
+                    onCambiar={(ps) => setPlan({ ...plan, preguntas: { ...plan.preguntas, [t.id]: ps } })}
+                    ia={
+                      revisionVigente
+                        ? {
+                            notas: revisionVigente.datos.notas.filter((n) => n.testigo === t.id),
+                            faltantes: revisionVigente.datos.faltantes.filter((x) => x.testigo === t.id),
+                            aplicar: (ps) => aplicarIA({ ...plan, preguntas: { ...plan.preguntas, [t.id]: ps } }),
+                          }
+                        : undefined
+                    }
+                  />
+                ))}
+                {estadoIA?.ia && (
+                  <div className="flex flex-col gap-3 border-t border-linea/60 pt-4">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <BotonIA type="button" onClick={revisar} disabled={!hayPlan || revisando || ajustes.forzarDemo}>
+                        <Sparkles size={16} aria-hidden /> {revisionVigente ? "Volver a revisar con IA" : "Revisar mi estrategia con IA"}
+                      </BotonIA>
+                      {revisando ? (
+                        <PensandoIA texto="Claude está leyendo tu estrategia…" />
+                      ) : ajustes.forzarDemo ? (
+                        <span className="text-xs text-niebla">Elegiste el motor de demostración sin IA.</span>
+                      ) : !hayPlan ? (
+                        <span className="text-xs text-niebla">Escribí tu teoría o alguna pregunta y la IA te dice cómo mejorarlas.</span>
+                      ) : (
+                        !revisionVigente && <span className="text-xs text-niebla">Te marca las preguntas objetables y lo que te falta preguntar.</span>
+                      )}
+                    </div>
+                    {errorRevision && (
+                      <p role="alert" className="text-xs text-sello-claro">
+                        {errorRevision}
+                      </p>
+                    )}
+                    {revisionVigente && (
+                      <TarjetaRevision
+                        datos={revisionVigente.datos}
+                        modelo={estadoIA.modelo}
+                        desactualizada={desactualizada}
+                        teoriaActual={plan.teoria.trim()}
+                        usarTeoria={(teoria) => aplicarIA({ ...plan, teoria })}
+                        cerrar={() => setRevision(null)}
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        )}
       </div>
 
       <div className="sticky bottom-0 z-10 -mx-5 mt-6 flex flex-wrap items-center justify-end gap-x-5 gap-y-2 border-t border-linea bg-tinta/90 px-5 py-3 backdrop-blur">

@@ -102,7 +102,7 @@ export function instruccionExperto(req: ExpertoRequest): string {
     let que: string;
     if (m.perdida) {
       const definicion = req.catedra?.motivos?.[m.perdida]?.definicion ?? MOTIVOS[m.perdida].definicion;
-      const fundamento = fundamentoObjecion(caso.fuero, m.perdida, normasPorId);
+      const fundamento = fundamentoObjecion(caso.fuero, m.perdida, normasPorId, caso.codigoProcesal);
       const normas = fundamento.normas.map((n) => `${etiquetaNorma(n)} (${n.titulo})`).join("; ");
       que = `La contraparte formuló una pregunta objetable por ${rotulo(MOTIVOS[m.perdida].nombre)} (${definicion}) y la persona no objetó.${
         normas ? `\nFundamento procesal de ese motivo: ${normas}.` : ""

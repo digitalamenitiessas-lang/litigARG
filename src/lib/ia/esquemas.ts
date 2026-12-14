@@ -125,6 +125,8 @@ export const CasoSchema = z.object({
   normas: z.array(z.string().max(TOPE.normaId)).max(TOPE.normas),
   origen: z.enum(["curado", "ia"]),
   tribunal: z.enum(["sentencia", "jurado"]).optional(),
+  codigoProcesal: z.enum(["CPPTuc", "CPPF"]).optional(),
+  jurisdiccion: z.string().max(120).optional(),
   proposiciones: z
     .object({ A: z.array(ProposicionSchema).max(8).optional(), B: z.array(ProposicionSchema).max(8).optional() })
     .optional(),

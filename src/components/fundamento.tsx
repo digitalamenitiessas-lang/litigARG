@@ -5,13 +5,23 @@ import { useCatalogo } from "@/lib/catedra";
 import { ES_SV } from "@/lib/edicion";
 import { citaCorta, fundamentoObjecion } from "@/lib/fundamentos";
 import { etiquetaNorma } from "@/lib/normas";
-import type { Fuero, MotivoObjecion } from "@/lib/types";
+import type { CodigoProcesalPenal, Fuero, MotivoObjecion } from "@/lib/types";
 import { cx } from "./ui";
 
 /** «Fundamento: art. 209 CPP», desplegable con la síntesis de cada artículo. Va debajo de la resolución de una objeción. */
-export function FundamentoObjecion({ fuero, motivo, className }: { fuero: Fuero; motivo: MotivoObjecion; className?: string }) {
+export function FundamentoObjecion({
+  fuero,
+  motivo,
+  codigo,
+  className,
+}: {
+  fuero: Fuero;
+  motivo: MotivoObjecion;
+  codigo?: CodigoProcesalPenal;
+  className?: string;
+}) {
   const cat = useCatalogo();
-  const f = fundamentoObjecion(fuero, motivo, cat.normasPorId);
+  const f = fundamentoObjecion(fuero, motivo, cat.normasPorId, codigo);
   if (!f.normas.length) return null;
   return (
     <details className={cx("group text-[12px] text-niebla", className)}>
@@ -30,7 +40,9 @@ export function FundamentoObjecion({ fuero, motivo, className }: { fuero: Fuero;
         <p className="text-[11px] text-niebla">
           {ES_SV
             ? "Síntesis pedagógica: el texto oficial es el publicado por la Asamblea Legislativa."
-            : fuero === "penal"
+            : fuero === "penal" && codigo === "CPPF"
+              ? "Síntesis pedagógica del Código Procesal Penal Federal (Ley 27.063, t.o. 2019): el texto oficial está en InfoLEG."
+              : fuero === "penal"
               ? "Síntesis pedagógica del Código Procesal Penal de Tucumán (Ley 8.933): el texto está en el sitio del Poder Judicial de Tucumán."
               : "Síntesis pedagógica: el texto oficial está en InfoLEG o SAIJ."}
         </p>

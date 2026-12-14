@@ -49,6 +49,7 @@ export function Compositor({
   onCambiarOral,
   onEnviar,
   onTerminar,
+  pendientes = [],
   pista,
 }: {
   tipo: "pregunta" | "alegato";
@@ -74,6 +75,8 @@ export function Compositor({
   onCambiarOral?: (v: boolean) => void;
   onEnviar: (texto: string, meta: MetaEnvio) => void;
   onTerminar?: () => void;
+  /** Lo que la teoría del caso todavía espera de este testigo: se avisa antes de cerrar el examen. */
+  pendientes?: { numero: number; dato: string }[];
   /** Con IA en modo guiado: pedir una pista (cuántas quedan y quién la escribe). */
   pista?: { restantes: number; pedir: () => Promise<Pista>; modelo: string | null };
 }) {
@@ -86,6 +89,8 @@ export function Compositor({
   const [puedeDictar, setPuedeDictar] = useState(false);
   /** En el celular, la lista de lo que falta en el alegato se resume en una línea y se despliega a pedido. */
   const [verLista, setVerLista] = useState(false);
+  /** Cerrar un examen con prueba pendiente pide confirmación: después no se puede volver a preguntar. */
+  const [confirmarCierre, setConfirmarCierre] = useState(false);
   const [sugerencia, setSugerencia] = useState<{ cargando: boolean; datos?: Pista; error?: string } | null>(null);
 
   const pedirPista = async () => {
@@ -412,6 +417,29 @@ export function Compositor({
           </div>
         )}
 
+        {confirmarCierre && onTerminar && pendientes.length > 0 && (
+          <div role="alert" className="mt-2 rounded-xl border border-sol/40 bg-sol/10 px-3.5 py-2.5 text-[13.5px] leading-snug">
+            <p className="font-semibold text-papel">Todavía no surgió con este testigo:</p>
+            <ul className="mt-1 space-y-0.5 text-niebla">
+              {pendientes.slice(0, 3).map((p) => (
+                <li key={`${p.numero}-${p.dato}`}>
+                  Proposición {p.numero}: «{p.dato}»
+                </li>
+              ))}
+              {pendientes.length > 3 && <li>Y {pendientes.length - 3} más.</li>}
+            </ul>
+            <p className="mt-1 text-niebla">Una vez cerrado el examen, no se le puede volver a preguntar.</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Boton className="px-3 py-1.5 text-xs" onClick={() => setConfirmarCierre(false)}>
+                Seguir preguntando
+              </Boton>
+              <Boton variante="secundario" className="px-3 py-1.5 text-xs" onClick={onTerminar} disabled={deshabilitado}>
+                Cerrar el examen
+              </Boton>
+            </div>
+          </div>
+        )}
+
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-niebla">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {tipo === "alegato" && limiteSegundos && (
@@ -455,8 +483,13 @@ export function Compositor({
                 {oral ? "Escribir" : "Modo oral"}
               </button>
             )}
-            {tipo === "pregunta" && onTerminar && (
-              <Boton variante="secundario" className="px-3 py-1.5 text-xs" onClick={onTerminar} disabled={deshabilitado}>
+            {tipo === "pregunta" && onTerminar && !confirmarCierre && (
+              <Boton
+                variante="secundario"
+                className="px-3 py-1.5 text-xs"
+                onClick={() => (pendientes.length ? setConfirmarCierre(true) : onTerminar())}
+                disabled={deshabilitado}
+              >
                 Sin más preguntas
               </Boton>
             )}

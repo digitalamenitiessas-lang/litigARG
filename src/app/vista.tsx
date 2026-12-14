@@ -56,14 +56,16 @@ export default function Despacho() {
   const cat = useCatalogo();
 
   const n = nivelDe(xp);
-  const rec = casoRecomendado(habilidades, historial, perfil.fueros, casosIA, cat.casos);
-  const rival = rivalDe(cat, rivalRecomendado(elo, vencidos, cat.rivalesActivos));
-  const juez = cat.juecesActivos[0];
-  const activos = patronesActivos(patrones);
   const enCurso = Object.values(sesiones)
     .filter((s) => !s.finalizada)
     .sort((a, b) => b.iniciada - a.iniciada)[0];
   const casoEnCurso = enCurso ? casoDe(cat, enCurso.casoId, casosIA) : undefined;
+  // El caso en curso se retoma desde su tarjeta: recomendarlo de nuevo abriría una segunda audiencia del mismo caso.
+  const sinEnCurso = <T extends { id: string }>(cs: T[]) => (enCurso ? cs.filter((c) => c.id !== enCurso.casoId) : cs);
+  const rec = casoRecomendado(habilidades, historial, perfil.fueros, sinEnCurso(casosIA), sinEnCurso(cat.casos));
+  const rival = rivalDe(cat, rivalRecomendado(elo, vencidos, cat.rivalesActivos));
+  const juez = cat.juecesActivos[0];
+  const activos = patronesActivos(patrones);
   const debil = dimensionMasDebil(habilidades);
   // Escena corta sugerida: la que ejercita la dimensión más débil.
   const escenaSugerida =

@@ -66,10 +66,16 @@ export function Caratula({
           </p>
         ) : (
           <p>
-            Poder Judicial · <span className="font-bold text-carbon/85">Fuero {FUEROS[caso.fuero].nombre.toLowerCase()}</span>
+            {caso.jurisdiccion ? (
+              <span className="font-bold text-carbon/85">{caso.jurisdiccion}</span>
+            ) : (
+              <>
+                Poder Judicial · <span className="font-bold text-carbon/85">Fuero {FUEROS[caso.fuero].nombre.toLowerCase()}</span>
+              </>
+            )}
           </p>
         )}
-        <p className="shrink-0">{ES_SV ? `Materia ${FUEROS[caso.fuero].nombre.toLowerCase()}` : `Expte. N.º ${numeroExpediente(caso.id)}`}</p>
+        <p className="shrink-0">{ES_SV ? `Materia ${FUEROS[caso.fuero].nombre.toLowerCase()}` : caso.codigoProcesal === "CPPF" ? "Sistema acusatorio" : `Expte. N.º ${numeroExpediente(caso.id)}`}</p>
       </div>
       <div className="mt-2 border-t border-dashed border-carbon/25" />
       <p className={cx("font-maquina text-[11px] text-carbon/75", compacta ? "mt-2" : "mt-3")}>{segun("Autos:", "Expediente:")}</p>
@@ -113,8 +119,8 @@ function CaratulaLista({ caso, href, className }: { caso: Caso; href?: string; c
       )}
     >
       <div className="flex items-start justify-between gap-3 font-maquina text-[10.5px] text-carbon/70">
-        <span className="font-bold text-carbon/85">{ES_SV ? tribunalDe(caso) : `Fuero ${FUEROS[caso.fuero].nombre.toLowerCase()}`}</span>
-        <span className="shrink-0">{ES_SV ? `Materia ${FUEROS[caso.fuero].nombre.toLowerCase()}` : `Expte. N.º ${numeroExpediente(caso.id)}`}</span>
+        <span className="font-bold text-carbon/85">{ES_SV ? tribunalDe(caso) : (caso.jurisdiccion ?? `Fuero ${FUEROS[caso.fuero].nombre.toLowerCase()}`)}</span>
+        <span className="shrink-0">{ES_SV ? `Materia ${FUEROS[caso.fuero].nombre.toLowerCase()}` : caso.codigoProcesal === "CPPF" ? "Sistema acusatorio" : `Expte. N.º ${numeroExpediente(caso.id)}`}</span>
       </div>
       <div className="mt-2 border-t border-dashed border-carbon/25" />
       <h3 className="mt-2.5 font-maquina text-[15px] font-bold leading-snug text-carbon sm:mt-3 sm:text-[16px]">«{caso.titulo}»</h3>

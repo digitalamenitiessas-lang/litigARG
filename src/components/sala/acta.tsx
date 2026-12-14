@@ -9,7 +9,7 @@ import { fechaFallo } from "@/lib/jurisprudencia";
 import { resumenOral } from "@/lib/oratoria";
 import { MOTIVOS } from "@/lib/procedimiento";
 import { chipsDe } from "@/lib/teoria";
-import type { Calidad, Caso, Cita, EntradaActa, Fuero, Hablante, Parte } from "@/lib/types";
+import type { Calidad, Caso, Cita, CodigoProcesalPenal, EntradaActa, Fuero, Hablante, Parte } from "@/lib/types";
 import { FundamentoObjecion } from "../fundamento";
 import { Sello, cx } from "../ui";
 
@@ -140,7 +140,7 @@ function Linea({ e, parteUsuario, nueva, modo, caso }: { e: EntradaActa; parteUs
       </motion.div>
     );
   }
-  if (e.tipo === "resolucion") return <Resolucion e={e} nueva={nueva} fuero={caso?.fuero} />;
+  if (e.tipo === "resolucion") return <Resolucion e={e} nueva={nueva} fuero={caso?.fuero} codigo={caso?.codigoProcesal} />;
 
   const rol = rolDe(e.hablante, parteUsuario);
   const propio = rol === "vos";
@@ -350,7 +350,7 @@ function Citas({ citas }: { citas: Cita[] }) {
 }
 
 /** El sello del tribunal: el único momento estridente de la interfaz. */
-export function Resolucion({ e, nueva, fuero }: { e: EntradaActa; nueva: boolean; fuero?: Fuero }) {
+export function Resolucion({ e, nueva, fuero, codigo }: { e: EntradaActa; nueva: boolean; fuero?: Fuero; codigo?: CodigoProcesalPenal }) {
   // Se apila según el ancho del acta, no de la ventana: en escritorio la columna del acta puede ser angosta.
   return (
     <div className="@container">
@@ -363,7 +363,7 @@ export function Resolucion({ e, nueva, fuero }: { e: EntradaActa; nueva: boolean
             <span className="font-semibold text-violeta-claro">{e.nombre}: </span>
             {e.texto}
           </p>
-          {fuero && e.motivo && <FundamentoObjecion fuero={fuero} motivo={e.motivo} className="mt-1" />}
+          {fuero && e.motivo && <FundamentoObjecion fuero={fuero} motivo={e.motivo} codigo={codigo} className="mt-1" />}
         </div>
       </div>
     </div>

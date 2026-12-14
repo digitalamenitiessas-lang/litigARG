@@ -833,6 +833,175 @@ export const CASOS: Caso[] = [
     normas: ["CP-90", "CP-89", "CP-34inc6", "CP-35", "CN-18", "CPPN-3"],
     origen: "curado",
   },
+  {
+    id: "romero-ruta12",
+    fuero: "penal",
+    codigoProcesal: "CPPF",
+    jurisdiccion: "Justicia Federal · Paraná",
+    caratula: "LEGAJO FPA N.º 214/2026 — ROMERO, MATÍAS EZEQUIEL s/ INFRACCIÓN LEY 23.737",
+    titulo: "La mochila del asiento de atrás",
+    resumen:
+      "En un control de Gendarmería a la salida de Paraná apareció una mochila con casi tres kilos de marihuana detrás del asiento del conductor. Romero, chofer de remís, dice que la dejó un pasajero. Una de las primeras causas del sistema acusatorio federal en Entre Ríos.",
+    dificultad: 3,
+    duracionMin: 30,
+    habilidades: ["contra", "objeciones", "fundamentacion"],
+    partes: {
+      A: {
+        nombre: "Ministerio Público Fiscal",
+        rol: "Fiscalía",
+        pretension: "Condena de Matías Ezequiel Romero como autor de transporte de estupefacientes (art. 5 inc. c Ley 23.737).",
+        teoria:
+          "Romero llevaba casi tres kilos de marihuana al alcance de la mano y salía de la ciudad. El viaje con el supuesto pasajero había terminado veinte minutos antes, no avisó a la remisería de ningún objeto olvidado y se puso muy nervioso en el control. Sabía lo que transportaba.",
+        claves: [
+          "La mochila estaba detrás del asiento del conductor, no en el baúl.",
+          "El viaje desde la terminal terminó a las 21:20; a las 21:40 Romero salía por la ruta con la mochila.",
+          "El reglamento de la remisería obliga a avisar en el momento de cualquier objeto olvidado: Romero no avisó.",
+          "Las actas no reemplazan a la testigo: la sargento tiene que contar el procedimiento en la audiencia (art. 289 CPPF).",
+        ],
+      },
+      B: {
+        nombre: "Matías Ezequiel Romero",
+        rol: "Defensa",
+        pretension: "Absolución.",
+        teoria:
+          "Romero es chofer de remís y la mochila era de un pasajero que levantó en la terminal. No sabía qué había adentro: nadie buscó huellas, el nerviosismo no prueba nada y el procedimiento falló. Se abrió la mochila antes de que llegara el testigo y el precinto del acta no es el que recibió el laboratorio.",
+        claves: [
+          "El registro de la remisería confirma un viaje desde la terminal minutos antes del control.",
+          "No se buscaron huellas en la mochila ni en los paquetes.",
+          "El hallazgo figura a las 21:48 y el testigo de actuación fue convocado a las 21:55.",
+          "Precinto 00451 en el acta, 00415 en el laboratorio: la cadena de custodia tiene un hueco (art. 157 CPPF).",
+          "El nerviosismo no es una circunstancia objetiva que habilite una requisa sin orden (art. 138 CPPF).",
+          "En la duda, se está a lo más favorable al imputado (art. 11 CPPF).",
+        ],
+      },
+    },
+    hechos: [
+      "El jueves 3 de diciembre de 2026, a las 21:05, Matías Romero, chofer de la Remisería Costanera, tomó un viaje desde la Terminal de Ómnibus de Paraná.",
+      "El sistema de la remisería registra ese viaje como finalizado a las 21:20.",
+      "A las 21:40, en un control de Gendarmería sobre la Ruta Nacional 12, a la salida de Paraná, se encontró detrás del asiento del conductor una mochila con tres paquetes de marihuana compactada (2.870 g).",
+      "En el lugar, Romero dijo que la mochila era de un pasajero.",
+      "Romero vive en Crespo, sobre la misma ruta.",
+    ],
+    controvertidos: [
+      "Si Romero sabía qué había en la mochila.",
+      "De quién era la mochila.",
+      "La regularidad de la requisa y de la cadena de custodia.",
+    ],
+    prueba: [
+      {
+        id: "D1",
+        titulo: "Acta de procedimiento y secuestro (Gendarmería Nacional)",
+        ofrecidaPor: "A",
+        contenido:
+          "Control vehicular sobre Ruta Nacional 12, acceso a Paraná, 21:40. El conductor se muestra nervioso. A las 21:48 se constata detrás del asiento del conductor una mochila negra con tres paquetes rectangulares; narcotest positivo para marihuana. Testigo de actuación convocado a las 21:55. Se secuestran la mochila, los paquetes y dos teléfonos celulares. Precinto N.º 00451.",
+      },
+      {
+        id: "D2",
+        titulo: "Informe pericial químico",
+        ofrecidaPor: "A",
+        contenido:
+          "Marihuana compactada, 2.870 g, con presencia de THC. Elementos recibidos con precinto N.º 00415. No se solicitó ni se realizó peritaje de huellas.",
+      },
+      {
+        id: "D3",
+        titulo: "Registro de viajes de la Remisería Costanera",
+        ofrecidaPor: "B",
+        contenido:
+          "Móvil 14 (Romero). Viaje pedido por teléfono a las 21:05, desde la Terminal de Ómnibus. Pasajero: «Fabián». Estado: finalizado a las 21:20. El teléfono del pasajero figura apagado desde esa noche.",
+      },
+      {
+        id: "D4",
+        titulo: "Reglamento interno de la remisería (art. 12)",
+        ofrecidaPor: "A",
+        contenido: "«El chofer debe informar a la base, en el momento, todo objeto olvidado por un pasajero y entregarlo al terminar el turno.»",
+      },
+    ],
+    testigos: [
+      {
+        id: "godoy",
+        nombre: "Sargento Natalia Godoy",
+        edad: 34,
+        ocupacion: "Gendarme",
+        femenina: true,
+        ofrecidoPor: "A",
+        relacion: "Jefa del control vehicular; hizo la requisa.",
+        sabe: [
+          "Controlábamos documentación sobre la Ruta 12, a la salida de Paraná; el auto de Romero llegó a las 21:40.",
+          "El conductor estaba muy nervioso: le temblaban las manos y no me miraba.",
+          "Le pregunté por la mochila de atrás y dijo que no era suya, que era de un pasajero.",
+          "Abrí la mochila y había tres paquetes compactos; el narcotest dio positivo para marihuana.",
+          "Romero tenía dos teléfonos celulares.",
+        ],
+        noSabe: [
+          "Si antes había viajado un pasajero en el auto.",
+          "Qué hay en los teléfonos: todavía no se peritaron.",
+          "Cuánto tiempo estuvo la mochila en el auto.",
+        ],
+        actitud: "Segura y técnica. Si la apuran con los horarios del acta, se pone a la defensiva y dice que «el acta se completa después».",
+        debilidades: [
+          "Abrió la mochila antes de que llegara el testigo de actuación: el hallazgo figura a las 21:48 y el testigo fue convocado a las 21:55.",
+          "Revisó la mochila por el nerviosismo del conductor; no había otra circunstancia previa.",
+          "Romero dijo de entrada que la mochila era de un pasajero.",
+          "No consultó a la remisería ni pidió el registro de viajes.",
+        ],
+        declaracionPrevia:
+          "El conductor se mostró nervioso; consultado, manifestó que la mochila pertenecía a un pasajero. Se procedió a su apertura en presencia de testigo de actuación.",
+      },
+      {
+        id: "quiroga",
+        nombre: "Lic. Andrés Quiroga",
+        edad: 45,
+        ocupacion: "Perito químico",
+        ofrecidoPor: "A",
+        relacion: "Perito del laboratorio de Gendarmería; analizó la sustancia.",
+        sabe: [
+          "Recibí tres paquetes con 2.870 gramos de una sustancia vegetal compactada.",
+          "El análisis confirmó que es marihuana, con presencia de THC.",
+          "En mi experiencia, el compactado en ladrillos se usa para transportar cantidades destinadas a la venta.",
+        ],
+        noSabe: [
+          "Quién tocó la mochila o los paquetes antes de que llegaran al laboratorio.",
+          "Por qué el precinto del acta no coincide con el que recibió.",
+        ],
+        actitud: "Técnico y paciente; explica con detalle. Se incomoda cuando le preguntan por lo que no se hizo.",
+        debilidades: [
+          "Recibió los elementos con el precinto 00415; el acta de secuestro dice 00451.",
+          "No se buscaron huellas en la mochila ni en los paquetes: nadie lo pidió.",
+          "No sabe quién manipuló los elementos antes de que llegaran al laboratorio.",
+        ],
+      },
+      {
+        id: "sosa",
+        nombre: "Carla Sosa",
+        edad: 52,
+        ocupacion: "Operadora de remisería",
+        femenina: true,
+        ofrecidoPor: "B",
+        relacion: "Asigna los viajes de la Remisería Costanera; es la encargada de Romero.",
+        sabe: [
+          "A las 21:05 le asigné a Romero un viaje desde la terminal de ómnibus, para un pasajero que llamó por teléfono y dijo llamarse Fabián.",
+          "Según el sistema, el viaje terminó a las 21:20.",
+          "La remisería le da a cada chofer un teléfono para la aplicación; los choferes tienen además el suyo.",
+          "Romero trabaja con nosotros hace cuatro años y nunca tuvo un problema.",
+          "Romero vive en Crespo; los jueves termina el turno a las 21:30 y vuelve por la ruta.",
+        ],
+        noSabe: [
+          "Qué llevaba el pasajero.",
+          "Cómo era el pasajero: no lo vio.",
+          "Dónde bajó exactamente el pasajero.",
+        ],
+        actitud: "Cordial y protectora con Romero. Ante preguntas cerradas sobre el reglamento, se incomoda.",
+        debilidades: [
+          "Romero no avisó a la base de ningún objeto olvidado, como exige el reglamento.",
+          "El sistema registra lo que el chofer marca en la aplicación: ella no sabe dónde bajó el pasajero.",
+          "El teléfono del pasajero está apagado desde esa noche y nadie más lo vio.",
+          "Es la encargada de Romero y le tiene aprecio.",
+        ],
+      },
+    ],
+    normas: ["LE-5incc", "CPPF-3", "CPPF-11", "CPPF-138", "CPPF-157", "CPPF-289", "CPPF-297", "CN-18"],
+    origen: "curado",
+  },
 ];
 
 export const FUEROS: Record<Fuero, { nombre: string; audiencia: string; partes: Record<"A" | "B", string> }> = {

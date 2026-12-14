@@ -1,6 +1,6 @@
 // Contenido de LitigARG (Argentina). La otra edición tiene su propio archivo en src/ediciones/sv/fundamentos.ts.
 import { NORMAS_POR_ID, siglaCuerpo } from "./normas";
-import type { Fuero, MotivoObjecion, Norma } from "../../lib/types";
+import type { CodigoProcesalPenal, Fuero, MotivoObjecion, Norma } from "../../lib/types";
 
 /**
  * Fundamento normativo de cada motivo de objeción según la materia, con las normas de la
@@ -28,6 +28,19 @@ const PENAL: Record<MotivoObjecion, Regla> = {
   especulativa: { normas: ["CPPTuc-285"], nota: `${RELATO}, no suposiciones.` },
 };
 
+/** Penal federal: Código Procesal Penal Federal (Ley 27.063, t.o. 2019), para los casos que lo declaran. */
+const SIN_NOMBRE_CPPF = "El CPPF no nombra este motivo: se objeta la pregunta como inadmisible, indicando el motivo (art. 297 CPPF)";
+const PENAL_CPPF: Record<MotivoObjecion, Regla> = {
+  sugestiva: { normas: ["CPPF-297"], nota: "Se admiten en el contraexamen y, en el examen directo, solo si se autoriza el tratamiento del testigo hostil." },
+  capciosa: { normas: ["CPPF-297"], nota: "El código la llama pregunta engañosa." },
+  repetitiva: { normas: ["CPPF-297"] },
+  compuesta: { normas: ["CPPF-297"], nota: "El código no nombra la pregunta compuesta: se objeta como ambigua." },
+  hostigante: { normas: ["CPPF-290", "CPPF-297"], nota: "El código prohíbe las preguntas destinadas a coaccionar al testigo o perito." },
+  impertinente: { normas: ["CPPF-290"], nota: "Quien preside impide las intervenciones impertinentes; la parte objeta indicando el motivo (art. 297 CPPF)." },
+  conclusiva: { normas: ["CPPF-297"], nota: `${SIN_NOMBRE_CPPF}; las conclusiones son del tribunal.` },
+  especulativa: { normas: ["CPPF-297"], nota: `${SIN_NOMBRE_CPPF}; el testigo declara sobre hechos, no sobre suposiciones.` },
+};
+
 const CIVIL: Record<MotivoObjecion, Regla> = {
   sugestiva: {
     normas: ["CPCCN-443"],
@@ -47,9 +60,14 @@ export interface Fundamento {
   nota?: string;
 }
 
-/** Normas que fundan la objeción por este motivo en esta materia. Recibe las normas del curso, si la cátedra las ajustó. */
-export function fundamentoObjecion(fuero: Fuero, motivo: MotivoObjecion, normasPorId: Record<string, Norma> = NORMAS_POR_ID): Fundamento {
-  const regla = fuero === "penal" ? PENAL[motivo] : CIVIL[motivo];
+/** Normas que fundan la objeción por este motivo en esta materia. Recibe las normas del curso, si la cátedra las ajustó, y el código procesal penal del caso (por defecto, el de Tucumán). */
+export function fundamentoObjecion(
+  fuero: Fuero,
+  motivo: MotivoObjecion,
+  normasPorId: Record<string, Norma> = NORMAS_POR_ID,
+  codigo: CodigoProcesalPenal = "CPPTuc",
+): Fundamento {
+  const regla = fuero === "penal" ? (codigo === "CPPF" ? PENAL_CPPF : PENAL)[motivo] : CIVIL[motivo];
   const normas = regla.normas.map((id) => normasPorId[id]).filter((x): x is Norma => Boolean(x));
   const nota = fuero === "laboral" ? [regla.nota, LABORAL].filter(Boolean).join(" ") : regla.nota;
   return { normas, nota };
