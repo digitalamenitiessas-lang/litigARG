@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { Suspense, useEffect, type ReactNode } from "react";
 import { iniciarCuenta, useCuenta } from "@/lib/cuenta";
 import { nivelDe, rachaVigente, rangoDe } from "@/lib/gamificacion";
 import { useHidratado, useSonido } from "@/lib/hooks";
@@ -14,6 +14,7 @@ import { institucion } from "@/lib/institucion";
 import { PRODUCTO } from "@/lib/producto";
 import { useStore } from "@/lib/store";
 import { cuentasDisponibles } from "@/lib/supabase";
+import { LitigIA } from "./litigia";
 import { BarraProgreso, cx } from "./ui";
 
 const NAV = [
@@ -93,6 +94,9 @@ export function Shell({ children }: { children: ReactNode }) {
       <>
         {children}
         <Notificaciones arriba />
+        <Suspense fallback={null}>
+          <LitigIA />
+        </Suspense>
       </>
     );
   }
@@ -186,6 +190,9 @@ export function Shell({ children }: { children: ReactNode }) {
         })}
       </nav>
       <Notificaciones />
+      <Suspense fallback={null}>
+        <LitigIA />
+      </Suspense>
     </div>
   );
 }
@@ -329,8 +336,9 @@ function Notificaciones({ arriba = false }: { arriba?: boolean }) {
   return (
     <div
       className={cx(
-        "pointer-events-none fixed right-4 z-50 flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-2 lg:top-auto lg:bottom-6 print:hidden",
-        arriba ? "top-[max(0.75rem,env(safe-area-inset-top))]" : "bottom-[calc(5.5rem+env(safe-area-inset-bottom))]",
+        "pointer-events-none fixed right-4 z-50 flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-2 lg:top-auto print:hidden",
+        // Abajo a la derecha está el botón de LitigIA: los avisos van por encima.
+        arriba ? "top-[max(0.75rem,env(safe-area-inset-top))] lg:bottom-6" : "bottom-[calc(9rem+env(safe-area-inset-bottom))] lg:bottom-24",
       )}
       aria-live="polite"
     >

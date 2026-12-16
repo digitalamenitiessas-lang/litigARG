@@ -165,12 +165,14 @@ export async function generar<T extends z.ZodType>(opts: {
   }
 }
 
-/** Texto en streaming (para alegatos largos): devuelve los fragmentos a medida que llegan. */
+/** Texto en streaming (alegatos largos, LitigIA): devuelve los fragmentos a medida que llegan. */
 export async function* streamTexto(opts: {
   tarea?: string;
   sistema: string;
   contexto: string;
-  instruccion: string;
+  /** Un solo pedido, o una conversación entera en `mensajes` (que manda si están los dos). */
+  instruccion?: string;
+  mensajes?: { role: "user" | "assistant"; content: string }[];
   esfuerzo: "low" | "medium" | "high";
   maxTokens?: number;
   plazoMs?: number;
@@ -189,7 +191,7 @@ export async function* streamTexto(opts: {
         { type: "text", text: opts.sistema },
         { type: "text", text: opts.contexto, cache_control: { type: "ephemeral" } },
       ],
-      messages: [{ role: "user", content: opts.instruccion }],
+      messages: opts.mensajes ?? [{ role: "user", content: opts.instruccion ?? "" }],
       output_config: { effort: opts.esfuerzo },
     },
     { timeout: plazoMs, signal: senal(AbortSignal.timeout(plazoMs), opts.signal) },

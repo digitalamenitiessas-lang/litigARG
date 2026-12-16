@@ -4,10 +4,10 @@
  * y un reinicio vuelve los contadores a cero, lo que solo puede dejar gastar de más un día.
  */
 
-export type Tarea = "turno" | "alegato" | "evaluar" | "caso" | "plan" | "experto" | "pista";
+export type Tarea = "turno" | "alegato" | "evaluar" | "caso" | "plan" | "experto" | "pista" | "litigia";
 
 /** Llamadas por persona cada diez minutos. Una audiencia completa usa entre 30 y 60 turnos en media hora. */
-const CUPO: Record<Tarea, number> = { turno: 80, alegato: 10, evaluar: 6, caso: 4, plan: 8, experto: 6, pista: 15 };
+const CUPO: Record<Tarea, number> = { turno: 80, alegato: 10, evaluar: 6, caso: 4, plan: 8, experto: 6, pista: 15, litigia: 30 };
 const VENTANA_MS = 10 * 60_000;
 
 /** US$ por día para todo el sitio; 0 = sin tope. Vacío o inválido: 2. */

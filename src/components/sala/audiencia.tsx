@@ -58,6 +58,7 @@ import { SelloIA, useEstadoIA } from "../ia";
 import { Boton, Solapa, cx } from "../ui";
 import { Acta, EnVivo, Pensando } from "./acta";
 import { MenuAjustes } from "./ajustes";
+import { BotonLitigIA } from "../litigia";
 import { Compositor, type MetaEnvio, type Pista } from "./compositor";
 import { rolDeActivo, rotuloEstado, type Activo } from "./estrado";
 import { LoQueViene, Mapa } from "./mapa";
@@ -1029,6 +1030,7 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
               <span className="hidden 2xl:inline">{nombre}</span>
             </button>
           ))}
+          <BotonLitigIA />
           <MenuAjustes guiado={guiado} />
           {motor === "demo" && (
             <span className="ml-1 hidden rounded-full bg-sol/12 px-2.5 py-1 text-[11px] font-medium text-sol-tinta md:inline" title="Motor de demostración sin IA">
