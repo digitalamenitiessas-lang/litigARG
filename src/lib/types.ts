@@ -199,6 +199,14 @@ export interface Cita {
   estado: "verificada" | "fuera_de_base" | "no_pertinente";
 }
 
+/** Gesto del testigo antes de responder: la seña que delata que la pregunta tocó un punto sensible. */
+export type TipoGesto = "cuello" | "desvia" | "duda" | "mira_abogado" | "acomoda" | "brazos";
+export interface Gesto {
+  tipo: TipoGesto;
+  /** Acotación para el acta, en tercera persona: «Desvía la mirada antes de responder.». */
+  texto: string;
+}
+
 export interface EntradaActa {
   id: string;
   hablante: Hablante;
@@ -228,6 +236,10 @@ export interface EntradaActa {
   oral?: MetricasOrales;
   /** Proposiciones fácticas que tocó esta intervención. */
   toques?: Toque[];
+  /** En una respuesta: el gesto que hizo el testigo antes de contestar. */
+  gesto?: Gesto;
+  /** En una respuesta: cómo quedó el testigo después de contestar. */
+  estado?: EstadoTestigo;
 }
 
 export type Calidad = "brillante" | "buena" | "imprecisa" | "error";

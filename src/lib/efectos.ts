@@ -63,9 +63,22 @@ function elegirVoz(): SpeechSynthesisVoice | null {
   return vozEs;
 }
 
-export function hablar(texto: string, rol: "juez" | "rival" | "testigo") {
+type RolVoz = "juez" | "rival" | "testigo";
+const oyentes = new Set<(rol: RolVoz, hablando: boolean) => void>();
+
+/** Avisa cuándo empieza y termina de hablar cada personaje (la escena mueve la boca del testigo con esto). */
+export function alHablar(cb: (rol: RolVoz, hablando: boolean) => void): () => void {
+  oyentes.add(cb);
+  return () => oyentes.delete(cb);
+}
+const avisar = (rol: RolVoz, hablando: boolean) => oyentes.forEach((cb) => cb(rol, hablando));
+
+export function hablar(texto: string, rol: RolVoz) {
   if (typeof window === "undefined" || !window.speechSynthesis) return;
   const u = new SpeechSynthesisUtterance(texto);
+  u.onstart = () => avisar(rol, true);
+  u.onend = () => avisar(rol, false);
+  u.onerror = () => avisar(rol, false);
   const v = elegirVoz();
   if (v) u.voice = v;
   u.lang = v?.lang ?? "es-AR";
@@ -76,6 +89,7 @@ export function hablar(texto: string, rol: "juez" | "rival" | "testigo") {
 
 export function callar() {
   if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+  (["juez", "rival", "testigo"] as const).forEach((r) => avisar(r, false));
 }
 
 interface ReconocimientoVoz {

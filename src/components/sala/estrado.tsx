@@ -29,7 +29,7 @@ const FEMENINO: Partial<Record<EstadoTestigo, string>> = { sereno: "serena", seg
 /** Ocupaciones terminadas en -a que no marcan género (taxista, policía, guardia). */
 const SIN_GENERO = /(ista|ía|guardia|atleta|testigo)$/i;
 
-function esFemenina(t: Pick<Testigo, "femenina" | "ocupacion">): boolean {
+export function esFemenina(t: Pick<Testigo, "femenina" | "ocupacion">): boolean {
   if (t.femenina !== undefined) return t.femenina;
   const primera = t.ocupacion.trim().split(/\s+/)[0] ?? "";
   return /a$/i.test(primera) && !SIN_GENERO.test(primera);
@@ -40,7 +40,7 @@ export function rotuloEstado(estado: EstadoTestigo, t: Pick<Testigo, "femenina" 
   return esFemenina(t) ? (FEMENINO[estado] ?? estado) : estado;
 }
 
-const TONO_ESTADO: Record<EstadoTestigo, string> = {
+export const TONO_ESTADO: Record<EstadoTestigo, string> = {
   sereno: "bg-ruda/15 text-ruda-tinta",
   seguro: "bg-celeste/15 text-celeste-claro",
   nervioso: "bg-sol/15 text-sol-tinta",

@@ -52,7 +52,8 @@ import {
   guiaPaso,
 } from "@/lib/procedimiento";
 import { useStore } from "@/lib/store";
-import type { Caso, EntradaActa, EstadoTestigo, Evaluacion, MetricasOrales, MotivoObjecion, Paso, PreguntaPendiente, RespuestaPendiente, Sesion } from "@/lib/types";
+import type { Caso, EntradaActa, EstadoTestigo, Evaluacion, Gesto, MetricasOrales, MotivoObjecion, Paso, PreguntaPendiente, RespuestaPendiente, Sesion, Testigo, TipoGesto } from "@/lib/types";
+import { consejoGesto, senaAntes } from "@/lib/gestos";
 import { ConGlosario } from "../glosario";
 import { SelloIA, useEstadoIA } from "../ia";
 import { Boton, Solapa, cx } from "../ui";
@@ -60,7 +61,8 @@ import { Acta, EnVivo, Pensando } from "./acta";
 import { MenuAjustes } from "./ajustes";
 import { BotonLitigIA } from "../litigia";
 import { Compositor, type MetaEnvio, type Pista } from "./compositor";
-import { rolDeActivo, rotuloEstado, type Activo } from "./estrado";
+import { TONO_ESTADO, esFemenina, rolDeActivo, rotuloEstado, type Activo } from "./estrado";
+import { EscenaTestigo } from "./escena";
 import { LoQueViene, Mapa } from "./mapa";
 import { Expediente } from "./expediente";
 import { VentanaObjecion } from "./objecion";
@@ -135,7 +137,18 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
   const [error, setError] = useState<string | null>(null);
   const [vista, setVista] = useState<Vista>("acta");
   const [enVivo, setEnVivo] = useState<{ nombre: string; texto: string } | null>(null);
-  const [estados, setEstados] = useState<Record<string, EstadoTestigo>>(() => Object.fromEntries(caso.testigos.map((t) => [t.id, estadoInicial(t)])));
+  // Al volver a una audiencia empezada, cada testigo retoma el ánimo de su última respuesta.
+  const [estados, setEstados] = useState<Record<string, EstadoTestigo>>(() =>
+    Object.fromEntries(
+      caso.testigos.map((t) => [t.id, sesion.acta.findLast((e) => e.tipo === "respuesta" && e.nombre === t.nombre && e.estado)?.estado ?? estadoInicial(t)]),
+    ),
+  );
+  const estadosRef = useRef(estados);
+  useEffect(() => {
+    estadosRef.current = estados;
+  }, [estados]);
+  /** La seña que el testigo hace antes de responder; la escena la dibuja cada vez que cambia la clave. */
+  const [gesto, setGesto] = useState<{ tipo: TipoGesto; clave: string; texto: string } | null>(null);
   const [mentorVisto, setMentorVisto] = useState<string | null>(null);
   /** Lo que se está escribiendo: orienta el mapa (a qué proposición apunta la pregunta, qué cubre el alegato). */
   const [borrador, setBorrador] = useState("");
@@ -273,6 +286,42 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
       if (texto && actual().modo === "guiado") agregar([entrada(idx, "mentor", "Mentor", texto, "nota")]);
     },
     [actual, agregar],
+  );
+
+  /**
+   * Antes de responder, el testigo puede delatar con un gesto que la pregunta tocó un punto sensible.
+   * Si lo hace, la escena lo muestra y la sala espera un instante: la seña tiene que verse antes que la respuesta.
+   */
+  const senaDelTestigo = useCallback(
+    async (idx: number, t: Testigo, tipo: "directo" | "contra", pregunta: string, despues: EstadoTestigo, admite: boolean): Promise<Gesto | null> => {
+      // La clave es la pregunta que se está respondiendo: ya figura en el acta.
+      const clave = actual().acta.filter((e) => e.paso === idx && e.tipo === "pregunta").at(-1)?.id ?? uid("g");
+      const g = senaAntes({
+        testigo: t,
+        pregunta,
+        tipo,
+        antes: estadosRef.current[t.id] ?? estadoInicial(t),
+        despues,
+        admite,
+        abogado: t.ofrecidoPor === actual().parte ? null : rival.nombre,
+        clave,
+      });
+      if (!g) return null;
+      setGesto({ tipo: g.tipo, clave, texto: g.texto });
+      await pausa(g.tipo === "duda" ? 1500 : 1200);
+      return g;
+    },
+    [actual, pausa, rival.nombre],
+  );
+
+  /** La primera seña de cada testigo, el mentor la explica (solo en modo guiado). */
+  const explicarGesto = useCallback(
+    (idx: number, t: Testigo, tipo: "directo" | "contra", g: Gesto | null, preguntaUsuario: boolean) => {
+      // Solo la primera seña de cada examen (cada examen es un paso; sale del acta, así sobrevive a una recarga).
+      if (!g || actual().acta.filter((e) => e.paso === idx && e.tipo === "respuesta" && e.gesto).length > 1) return;
+      mentor(idx, consejoGesto(g, apellido(t.nombre), tipo, preguntaUsuario, esFemenina(t)));
+    },
+    [actual, mentor],
   );
 
   const avanzar = useCallback(() => {
@@ -462,13 +511,15 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
       if (haLugar) {
         decir(entrada(idx, parteRival, rival.nombre, "Retiro la pregunta, Señoría.", "nota"));
       } else {
-        decir(entrada(idx, "testigo", t.nombre, q.respuesta, "respuesta", toquesIA(idx, q.pregunta, q.respuesta, q.hechos)));
+        const g = await senaDelTestigo(idx, t, tipo, q.pregunta, q.estadoTestigo, Boolean(q.hechos?.admite.length));
+        decir(entrada(idx, "testigo", t.nombre, q.respuesta, "respuesta", { ...toquesIA(idx, q.pregunta, q.respuesta, q.hechos), ...(g && { gesto: g }), estado: q.estadoTestigo }));
         efecto(q.efecto.conviccion, 0, `Contraparte: ${q.intencion.charAt(0).toLowerCase()}${q.intencion.slice(1)}`);
         setEstados((e) => ({ ...e, [t.id]: q.estadoTestigo }));
+        explicarGesto(idx, t, tipo, g, false);
       }
       cerrarPregunta(k);
     },
-    [actual, actualizar, caso.testigos, cat, cerrarPregunta, decir, efecto, ganarXp, juez, marcarFase, parteRival, pausa, perfil.nombre, rival.nombre, sonar, stat, toquesIA],
+    [actual, actualizar, caso.testigos, cat, cerrarPregunta, decir, efecto, explicarGesto, ganarXp, juez, marcarFase, parteRival, pausa, perfil.nombre, rival.nombre, senaDelTestigo, sonar, stat, toquesIA],
   );
 
   const ejecutarPasoNPC = useCallback(
@@ -562,9 +613,11 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
             setEspera({ quien: "testigo", nombre: t.nombre, accion: azar(["piensa la respuesta…", "duda un instante…", "mira al tribunal…"]) });
             await pausa(450);
             setEspera(null);
-            decir(entrada(idx, "testigo", t.nombre, q.respuesta, "respuesta", toquesIA(idx, q.pregunta, q.respuesta, q.hechos)));
+            const g = await senaDelTestigo(idx, t, p.tipo, q.pregunta, q.estadoTestigo, Boolean(q.hechos?.admite.length));
+            decir(entrada(idx, "testigo", t.nombre, q.respuesta, "respuesta", { ...toquesIA(idx, q.pregunta, q.respuesta, q.hechos), ...(g && { gesto: g }), estado: q.estadoTestigo }));
             efecto(q.efecto.conviccion, 0, `Contraparte: ${q.intencion.charAt(0).toLowerCase()}${q.intencion.slice(1)}`);
             setEstados((e) => ({ ...e, [t.id]: q.estadoTestigo }));
+            explicarGesto(idx, t, p.tipo, g, false);
             cerrarPregunta(k);
           }
           await pausa(700);
@@ -628,7 +681,7 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
         router.push(`/informe/${sesionId}`);
       }
     },
-    [actual, actualizar, actualizarEntrada, agregar, avanzar, caso, cat, cerrarPregunta, decir, efecto, fuenteCitas, introducirPaso, juez.nombre, leerAlegato, marcarFase, pasoEscena, pausa, perfil.nombre, resolverObjecionPropia, rival.nombre, router, sesionId, sonar, stat, toquesIA, turno],
+    [actual, actualizar, actualizarEntrada, agregar, avanzar, caso, cat, cerrarPregunta, decir, efecto, explicarGesto, fuenteCitas, introducirPaso, juez.nombre, leerAlegato, marcarFase, pasoEscena, pausa, perfil.nombre, resolverObjecionPropia, rival.nombre, router, senaDelTestigo, sesionId, sonar, stat, toquesIA, turno],
   );
 
   /* ---------------- motor de pasos ---------------- */
@@ -710,13 +763,19 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
       actualizar((s) => ({ ...s, respuestaPendiente: { paso: idx, preguntaId, r, fase: "resolucion" } }));
       await pausa(400);
     }
-    if (r.respuesta) decir(entrada(idx, "testigo", t.nombre, r.respuesta, "respuesta", toquesIA(idx, texto, r.respuesta, r.hechos)));
+    let g: Gesto | null = null;
+    if (r.respuesta) {
+      g = await senaDelTestigo(idx, t, p.tipo, texto, r.estadoTestigo, Boolean(r.hechos?.admite.length));
+      decir(entrada(idx, "testigo", t.nombre, r.respuesta, "respuesta", { ...toquesIA(idx, texto, r.respuesta, r.hechos), ...(g && { gesto: g }), estado: r.estadoTestigo }));
+    }
     actualizarEntrada(preguntaId, { calidad: r.calidad, porque: r.porque });
     efecto(r.efecto.conviccion, r.efecto.credibilidad, r.porque);
     setEstados((e) => ({ ...e, [t.id]: r.estadoTestigo }));
     if (r.calidad === "brillante") ganarXp(8, "+8 XP · brillante");
     else if (r.calidad === "buena") ganarXp(4);
     mentor(idx, r.mentor);
+    // La seña va después del consejo de la pregunta: es lo nuevo que hay que mirar.
+    explicarGesto(idx, t, p.tipo, g, true);
     const hechas = actual().preguntasEnPaso + 1;
     actualizar((s) => ({ ...s, preguntasEnPaso: hechas, respuestaPendiente: undefined }));
     if (hechas >= cat.limites.preguntas[p.tipo]) {
@@ -837,6 +896,18 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
   const motor = sesion.motor ?? motorPrevisto;
   const nombreEtapa = escena && pasoEscena ? nombreEscena(caso, pasoEscena, sesion.parte) : etapas(caso).find((e) => e.id === etapaActual)?.nombre ?? "";
   const testigo = examen ? caso.testigos.find((t) => t.id === examen.testigoId) ?? null : null;
+  const estadoTestigo = testigo ? estados[testigo.id] ?? estadoInicial(testigo) : null;
+  // La última respuesta del testigo, mientras es nueva: la escena le mueve la boca.
+  const ultimaRespuesta = testigo ? sesion.acta.filter((e) => e.hablante === "testigo" && e.tipo === "respuesta").at(-1) : undefined;
+  const respuestaNueva = ultimaRespuesta && nuevas.has(ultimaRespuesta.id) ? { id: ultimaRespuesta.id, texto: ultimaRespuesta.texto } : null;
+  // La acotación del último gesto, hasta la pregunta siguiente (y mientras el testigo lo hace, antes de responder).
+  const ultimoIntercambio = examen ? sesion.acta.filter((e) => e.paso === sesion.pasoIdx && (e.tipo === "pregunta" || e.tipo === "respuesta")).at(-1) : undefined;
+  const acotacion =
+    ultimoIntercambio?.tipo === "respuesta" && ultimoIntercambio.gesto
+      ? { clave: ultimoIntercambio.id, texto: ultimoIntercambio.gesto.texto }
+      : ultimoIntercambio?.tipo === "pregunta" && gesto?.clave === ultimoIntercambio.id
+        ? { clave: ultimoIntercambio.id, texto: gesto.texto }
+        : null;
   const guiado = sesion.modo === "guiado";
   const notasMentor = ajustes.mentorSilencioso || !guiado ? [] : sesion.acta.filter((e) => e.hablante === "mentor");
   const ultimaMentor = notasMentor.at(-1);
@@ -1085,22 +1156,61 @@ export function Audiencia({ caso, sesionId }: { caso: Caso; sesionId: string }) 
           {anuncio}
         </p>
         <section aria-label="En la sala" className={cx("min-h-0 min-w-0 flex-col border-linea bg-tinta-hondo lg:border-r", vista === "acta" || cajon ? "flex" : "hidden lg:flex", cajon && "max-lg:hidden")}>
-          <div className={cx("flex items-baseline justify-between gap-3 border-b border-linea/70 px-4 py-2.5 sm:px-6", zona.teclado && "max-lg:hidden")}>
-            <div className="min-w-0">
-              <h2 className="truncate text-[14.5px] font-bold">{tituloPaso}</h2>
-              {testigo && (
-                <p className="text-[12px] text-niebla">
-                  {testigo.ocupacion}
-                  {estados[testigo.id] ? ` · ${rotuloEstado(estados[testigo.id], testigo)}` : ""}
+          {testigo && estadoTestigo ? (
+            // El estrado: el testigo dibujado, cómo está y el gesto que acaba de hacer.
+            <div className={cx("flex items-stretch gap-3 border-b border-linea/70 px-3 py-2 sm:gap-4 sm:px-6", zona.teclado && "max-lg:hidden")}>
+              <div className="h-[80px] w-[120px] shrink-0 overflow-hidden rounded-lg border border-linea sm:h-[104px] sm:w-[156px] xl:h-[120px] xl:w-[180px]">
+                <EscenaTestigo
+                  testigo={testigo}
+                  estado={estadoTestigo}
+                  gesto={gesto}
+                  mira={actor === sesion.parte ? 1 : -1}
+                  ladoPropio={testigo.ofrecidoPor === sesion.parte ? 1 : -1}
+                  respuesta={respuestaNueva}
+                  voz={ajustes.voz}
+                  etiqueta={`${testigo.nombre} en el estrado, ${rotuloEstado(estadoTestigo, testigo)}`}
+                />
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="truncate text-[14.5px] font-bold">{tituloPaso}</h2>
+                  {actor === sesion.parte && (
+                    <span className="shrink-0 text-[12.5px] text-niebla tabular-nums">
+                      <span className="sm:hidden">
+                        {Math.min(sesion.preguntasEnPaso + 1, limitePreguntas)}/{limitePreguntas}
+                      </span>
+                      <span className="hidden sm:inline">
+                        pregunta {Math.min(sesion.preguntasEnPaso + 1, limitePreguntas)} de {limitePreguntas}
+                      </span>
+                    </span>
+                  )}
+                </div>
+                <p className="flex min-w-0 items-center gap-2 text-[12px] text-niebla">
+                  <span className="truncate">{testigo.ocupacion}</span>
+                  <span className={cx("shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium", TONO_ESTADO[estadoTestigo])}>{rotuloEstado(estadoTestigo, testigo)}</span>
                 </p>
-              )}
+                <AnimatePresence mode="wait">
+                  {acotacion && (
+                    <motion.p
+                      key={acotacion.clave}
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      className="line-clamp-2 text-[12.5px] leading-snug text-papel/80 italic"
+                    >
+                      {acotacion.texto}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+              </div>
             </div>
-            {examen && actor === sesion.parte && (
-              <span className="shrink-0 text-[12.5px] text-niebla tabular-nums">
-                pregunta {Math.min(sesion.preguntasEnPaso + 1, limitePreguntas)} de {limitePreguntas}
-              </span>
-            )}
-          </div>
+          ) : (
+            <div className={cx("flex items-baseline justify-between gap-3 border-b border-linea/70 px-4 py-2.5 sm:px-6", zona.teclado && "max-lg:hidden")}>
+              <div className="min-w-0">
+                <h2 className="truncate text-[14.5px] font-bold">{tituloPaso}</h2>
+              </div>
+            </div>
+          )}
 
           {/* Modo guiado: lo que tu teoría necesita de este testigo, y lo que ya conseguiste. */}
           {objetivos.length > 0 && testigo && (

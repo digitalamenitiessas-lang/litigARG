@@ -105,6 +105,12 @@ export const TEMAS: Tema[] = [
     texto: `En el ${V.contraexamen} interrogás al testigo de la contraparte con preguntas cerradas y cortas, que se respondan con sí o no, un hecho por pregunta. No preguntes lo que no sabés ni le pidas explicaciones: le devolvés el control. Sirve para fijar lo que te conviene y para mostrar debilidades o contradicciones con su declaración previa. Tenés ${LIMITE_PREGUNTAS.contra} preguntas por testigo, salvo que tu cátedra lo cambie.`,
   },
   {
+    id: "gestos",
+    titulo: "El estrado y los gestos del testigo",
+    claves: ["gesto", "gestos", "estrado", "lenguaje no verbal", "no verbal", "se toca el cuello", "desvia la mirada", "nervioso", "nerviosa", "sena", "senas", "cara del testigo", "dibujo"],
+    texto: `Durante cada examen, arriba de la sala ves al testigo en el estrado: su cara y su postura cambian según cómo está (sereno, seguro, nervioso, incómodo, a la defensiva u hostil). Cuando una pregunta toca un punto sensible de su declaración, hace una seña antes de contestar (desvía la mirada, se lleva la mano al cuello, se acomoda, cruza los brazos o busca con la mirada a quien lo propuso) y el acta la deja escrita entre paréntesis. En el ${V.contraexamen}, esa seña te dice dónde insistir; en el ${V.examenDirecto} de tu testigo, te avisa qué punto va a atacar la contraparte. Un testigo nervioso se mueve todo el tiempo: lo que cuenta es el cambio.`,
+  },
+  {
     id: "objeciones",
     titulo: "Cómo objetar",
     claves: ["objetar", "objecion", "objeciones", "objeto", "ventana", "ha lugar", "no ha lugar", "motivo", "tecla"],

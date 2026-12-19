@@ -89,9 +89,18 @@ function ahoraEnSala(v: Vistazo, cs: Consejo[]): Respuesta {
   const paso = s.paso;
   const partes: string[] = [];
   const testigo = s.testigo ? apellido(s.testigo) : "el testigo";
+  // La última seña del testigo, si la respuesta que la siguió es lo último que pasó en este examen.
+  const ultimo = s.sesion.acta.filter((e) => e.paso === s.sesion.pasoIdx && (e.tipo === "pregunta" || e.tipo === "respuesta")).at(-1);
+  const sena = ultimo?.tipo === "respuesta" ? ultimo.gesto : undefined;
   if (s.examen && s.examenPropio) {
     const directo = s.examen.tipo === "directo";
     const quedan = Math.max(0, s.limitePreguntas - s.preguntasEnPaso);
+    if (sena)
+      partes.push(
+        directo
+          ? `Ojo con lo último: ${testigo} ${sena.texto.charAt(0).toLowerCase()}${sena.texto.slice(1, -1)}. Ese punto lo va a atacar la contraparte; si podés, que lo explique ahora, en tu ${V.examenDirecto}.`
+          : `Ojo con lo último: ${testigo} ${sena.texto.charAt(0).toLowerCase()}${sena.texto.slice(1, -1)}. Ahí hay algo: insistí sobre ese punto con otra pregunta cerrada.`,
+      );
     if (s.faltan.length)
       partes.push(
         `Todavía no surgió de ${testigo}: ${s.faltan.slice(0, 3).join("; ")}. ${

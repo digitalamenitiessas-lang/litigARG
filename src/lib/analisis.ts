@@ -234,7 +234,7 @@ const VACIAS = new Set(
     "paso pasa pasaron hizo hace hacia hacer dijo dice decir usted ustedes esta este esto estos estas estaba estaban estuvo esos esas aquel aquella aquello como cuando donde porque pero para sobre desde hasta entre durante segun tiene tenia tenian habia hubo fueron puede podria pudo quien quienes cual cuales cuanto cuanta algo nada todo toda todos todas bien solo luego despues antes entonces ahora aqui alli senora senor senoria verdad cierto correcto cuentenos cuente describa relate explique digame diga sabe ocurrio ocurre"
   ).split(" "),
 );
-const significativas = (t: string) => new Set(normalizar(t).split(" ").filter((w) => w.length > 3 && !VACIAS.has(w)));
+export const significativas = (t: string) => new Set(normalizar(t).split(" ").filter((w) => w.length > 3 && !VACIAS.has(w)));
 
 export function similitud(a: string, b: string): number {
   const A = significativas(a);

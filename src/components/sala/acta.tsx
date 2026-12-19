@@ -178,6 +178,7 @@ function Linea({ e, parteUsuario, nueva, modo, caso }: { e: EntradaActa; parteUs
         className="ml-3 rounded-xl border border-linea bg-pizarra px-4 py-3 shadow-[0_1px_0_rgb(20_33_61/0.04)] sm:ml-6"
       >
         <p className="text-[12px] font-semibold text-manila">{e.nombre} · testigo</p>
+        {e.gesto && <p className="mt-0.5 text-[13px] text-niebla italic">({e.gesto.texto})</p>}
         <div className="mt-1 text-[16.5px] leading-snug font-medium">
           <TextoProgresivo texto={e.texto} animar={nueva} />
         </div>

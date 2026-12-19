@@ -289,6 +289,6 @@ function detalleSala(s: VistazoSala): string[] {
   ].filter(Boolean);
   if (habitos.length) lineas.push(`En esta audiencia lleva: ${habitos.join(", ")}.`);
   const acta = sesion.acta.filter((e) => e.hablante !== "mentor" && e.hablante !== "sistema").slice(-8);
-  if (acta.length) lineas.push(`Últimas intervenciones del acta:\n${acta.map((e) => `  ${rotulo(e, sesion.parte)}: ${recortar(e.texto.replace(/\s+/g, " "), 280)}`).join("\n")}`);
+  if (acta.length) lineas.push(`Últimas intervenciones del acta:\n${acta.map((e) => `  ${rotulo(e, sesion.parte)}: ${e.gesto ? `(${e.gesto.texto}) ` : ""}${recortar(e.texto.replace(/\s+/g, " "), 280)}`).join("\n")}`);
   return lineas;
 }
